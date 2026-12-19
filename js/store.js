@@ -1,0 +1,526 @@
+// Прогресс ученика: очки, серия дней, пройденные уроки, очередь ошибок, достижения.
+// Хранится в localStorage браузера (в node — в памяти, чтобы работали проверки).
+
+import { todayStr, addDays } from './util.js';
+import { isComplete, entryProblem, rowOf } from './journal.js';
+import { STORAGE_KEY, FEATURES } from './edition.js';
+
+const KEY = STORAGE_KEY; // у каждого издания свой (js/edition.js)
+
+const mem = new Map();
+const storage =
+  typeof localStorage !== 'undefined'
+    ? localStorage
+    : {
+        getItem: k => (mem.has(k) ? mem.get(k) : null),
+        setItem: (k, v) => void mem.set(k, v),
+        removeItem: k => void mem.delete(k),
+      };
+
+const fresh = () => ({
+  v: 1,
+  name: '',
+  xp: 0,
+  coins: 0,
+  dailyGoal: 50,
+  days: {}, // '2026-12-06': { xp, lessons, paperXp? } — paperXp: очки за отметки родителя, в дневную цель не входят
+  streak: { count: 0, best: 0, last: null },
+  lessons: {}, // lessonId: { stars, runs }
+  tasks: {}, // taskId: { seen, ok } — чтобы в уроках сначала давать нерешённое
+  topics: {}, // topicId: { n, ok } — точность по темам
+  review: {}, // key: { box, due, topic } — очередь «работы над ошибками»
+  achievements: {}, // id: дата получения
+  purchases: [],
+  seenTheory: {},
+  // track — линия уроков на карте: 'grade2' (2 класс) или 'all' (полный курс); читает его только js/flow.js
+  settings: { sound: true, unlockAll: false, track: 'grade2' },
+  stats: { answers: 0, correct: 0, bestCombo: 0, perfect: 0, bosses: 0, fixed: 0 },
+  // Письменные задачи: PIN родителя, id недель, которые он открыл, и записи по ключам карточек:
+  // { tries: ['7'], date, ok, xp, marks: { order, because, check, right }, paid: [] }
+  paper: { pin: '', weeks: [], cards: {} },
+  // Журнал проб. Новые ключи — только в конец: прежние сборки дописывают незнакомые ключи в конец и не теряют
+  // их, и файл проходит круг через старую сборку с тем же порядком ключей.
+  // trials — записи по id проб: { date, rows: [восемь id строк шкалы или ''], note, redo: [номера разобранных задач] };
+  // paid — id проб, за которые очки уже начислены: удаление записи их не возвращает. Баллы не хранятся.
+  journal: { trials: {}, paid: [] },
+  // Награды от родителей (FEATURES.parentRewards): null — список ещё не заполняли (магазин показывает
+  // начальный список издания), иначе [{ id, icon, title, price }]. Последний ключ — см. выше.
+  rewards: null,
+});
+
+const NESTED = ['streak', 'settings', 'stats', 'paper', 'journal'];
+
+function merge(base, saved) {
+  const out = { ...base, ...saved };
+  for (const k of NESTED) out[k] = { ...base[k], ...(saved[k] ?? {}) };
+  // покупки из файла — чужие данные: только список объектов, иначе магазин падает, а покупка списывает монеты впустую
+  out.purchases = Array.isArray(out.purchases) ? out.purchases.filter(p => p && typeof p === 'object' && !Array.isArray(p)) : [];
+  return out;
+}
+
+function load() {
+  try {
+    const raw = storage.getItem(KEY);
+    if (raw) return merge(fresh(), JSON.parse(raw));
+  } catch {
+    /* битые данные — начинаем заново */
+  }
+  return fresh();
+}
+
+export let state = load();
+
+export function save() {
+  storage.setItem(KEY, JSON.stringify(state));
+}
+
+// ---------- вторая вкладка ----------
+
+/**
+ * Принять состояние, сохранённое другой вкладкой: заменить своё в памяти тем же merge, что при загрузке.
+ * Ничего не сохраняет — иначе две вкладки отвечали бы друг другу без конца. Битые данные и чужая
+ * версия не принимаются. Без этого вкладка, открытая раньше, при следующем сохранении затирала бы
+ * то, что записала другая, — например внесённую пробу.
+ */
+export function adoptSaved(raw) {
+  if (!raw) return false;
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return false;
+  }
+  if (!data || data.v !== 1) return false;
+  state = merge(fresh(), data);
+  return true;
+}
+
+/** Следить за сохранениями других вкладок (событие storage приходит только в них, не в ту, что сохранила). */
+export function watchOtherTabs(onChange) {
+  window.addEventListener('storage', e => {
+    if (e.key === KEY && adoptSaved(e.newValue)) onChange();
+  });
+}
+
+// ---------- чтение ----------
+
+export function currentStreak() {
+  const { count, last } = state.streak;
+  const t = todayStr();
+  return last === t || last === addDays(t, -1) ? count : 0;
+}
+
+export const practicedToday = () => state.streak.last === todayStr();
+export const todayXp = () => state.days[todayStr()]?.xp ?? 0;
+export const level = () => Math.floor(state.xp / 100) + 1;
+export const isDone = id => !!state.lessons[id];
+
+export function isUnlocked(id, order) {
+  if (state.settings.unlockAll) return true;
+  const i = order.indexOf(id);
+  return i <= 0 || isDone(order[i - 1]);
+}
+
+export function dueReview() {
+  const t = todayStr();
+  return Object.keys(state.review).filter(k => state.review[k].due <= t);
+}
+
+export function lastDays(n = 7) {
+  const t = todayStr();
+  return Array.from({ length: n }, (_, i) => {
+    const date = addDays(t, i - n + 1);
+    return { date, xp: state.days[date]?.xp ?? 0 };
+  });
+}
+
+// ---------- достижения ----------
+
+export const ACHIEVEMENTS = [
+  { id: 'first', icon: '🚀', title: 'Старт!', desc: 'Пройди первый урок', test: s => Object.keys(s.lessons).length >= 1 },
+  { id: 'perfect', icon: '💎', title: 'Чистая работа', desc: 'Пройди урок без единой ошибки', test: s => s.stats.perfect >= 1 },
+  { id: 'combo10', icon: '⚡', title: 'Молния', desc: '10 верных ответов подряд', test: s => s.stats.bestCombo >= 10 },
+  { id: 'streak3', icon: '🔥', title: 'Три дня подряд', desc: 'Занимайся 3 дня подряд', test: s => s.streak.best >= 3 },
+  { id: 'streak7', icon: '🌋', title: 'Неделя без пропусков', desc: 'Занимайся 7 дней подряд', test: s => s.streak.best >= 7 },
+  { id: 'xp100', icon: '⭐', title: 'Первая сотня', desc: 'Набери 100 XP', test: s => s.xp >= 100 },
+  { id: 'xp500', icon: '🌟', title: 'Пятьсот!', desc: 'Набери 500 XP', test: s => s.xp >= 500 },
+  { id: 'xp1000', icon: '🏅', title: 'Тысячник', desc: 'Набери 1000 XP', test: s => s.xp >= 1000 },
+  { id: 'boss1', icon: '🏆', title: 'Победитель', desc: 'Пройди первое испытание', test: s => s.stats.bosses >= 1 },
+  { id: 'fixer', icon: '🔧', title: 'Мастер исправлений', desc: 'Исправь 10 своих ошибок', test: s => s.stats.fixed >= 10 },
+  {
+    id: 'course',
+    icon: '👑',
+    title: 'Весь курс',
+    desc: 'Пройди все уроки полного курса',
+    // По id уроков полного курса, а не по числу пройденных и не по линии: уроков линии 2 класса
+    // в полном курсе нет, а линия растёт — по ней достижение пришло бы раньше времени.
+    test: (s, ctx) => Array.isArray(ctx?.courseIds) && ctx.courseIds.length > 0 && ctx.courseIds.every(id => !!s.lessons[id]),
+  },
+];
+
+function checkAchievements(ctx) {
+  const got = [];
+  for (const a of ACHIEVEMENTS) {
+    if (!state.achievements[a.id] && a.test(state, ctx)) {
+      state.achievements[a.id] = todayStr();
+      got.push(a);
+    }
+  }
+  return got;
+}
+
+// ---------- запись ----------
+
+// Через сколько дней ошибка снова придёт на повторение после каждого верного ответа.
+// После последнего интервала задача считается усвоенной и уходит из очереди.
+const REVIEW_STEPS = [1, 3];
+
+export function recordAnswer({ key, topic, ok, review = false }) {
+  const s = state;
+  const today = todayStr();
+  s.stats.answers++;
+  if (ok) s.stats.correct++;
+  if (topic) {
+    const t = (s.topics[topic] ??= { n: 0, ok: 0 });
+    t.n++;
+    if (ok) t.ok++;
+  }
+  if (!key.startsWith('gen:')) {
+    const r = (s.tasks[key] ??= { seen: 0, ok: 0 });
+    r.seen++;
+    if (ok) r.ok++;
+  }
+  const item = s.review[key];
+  if (!ok) {
+    s.review[key] = { box: 0, due: today, topic };
+  } else if (item && review) {
+    s.stats.fixed++;
+    if (item.box >= REVIEW_STEPS.length) delete s.review[key];
+    else {
+      item.due = addDays(today, REVIEW_STEPS[item.box]);
+      item.box++;
+    }
+  }
+  save();
+}
+
+export const COINS = { lesson: 5, threeStars: 3, boss: 20, review: 3, dailyGoal: 10, achievement: 10 };
+
+// Подсказка цен для родителя (экран «Награды и цены»): строка на каждый ключ COINS — новый ключ без строки
+// не проходит npm run check. Число берётся только из c, в подписях цифр нет: подсказка не разойдётся
+// с начислением в finishLesson.
+export const COIN_HINT = {
+  lesson: c => ({ label: 'Урок', coins: c.lesson, note: 'за каждое прохождение — урок можно проходить снова' }),
+  threeStars: c => ({ label: 'Три звезды', coins: c.threeStars, note: 'ещё — к уроку или испытанию без ошибок' }),
+  boss: c => ({ label: 'Испытание раздела', coins: c.boss, note: 'вместо монет за урок' }),
+  review: c => ({ label: 'Работа над ошибками', coins: c.review, note: 'за пройденное повторение' }),
+  dailyGoal: c => ({ label: 'Дневная цель', coins: c.dailyGoal, note: 'раз в день, когда набраны очки цели' }),
+  achievement: c => ({ label: 'Достижение', coins: c.achievement, note: 'за каждое новое' }),
+};
+
+/** Обычный день занятий: дневная цель и два урока. Подсказка считает цену награды в таких днях. */
+export const typicalDay = (c = COINS) => c.dailyGoal + 2 * c.lesson;
+
+/** Подвести итог занятия: очки, монеты, серия, достижения. */
+export function finishLesson(sum, ctx = {}) {
+  const today = todayStr();
+  const goalBefore = todayXp() >= state.dailyGoal;
+  const streakBefore = currentStreak();
+  let coins = 0;
+
+  state.xp += sum.xp;
+  const day = (state.days[today] ??= { xp: 0, lessons: 0 });
+  day.xp += sum.xp;
+
+  // Серия считается за любое доведённое до конца занятие, даже за проваленное испытание:
+  // важно, что ребёнок сегодня занимался.
+  if (state.streak.last !== today) {
+    state.streak.count = state.streak.last === addDays(today, -1) ? state.streak.count + 1 : 1;
+    state.streak.last = today;
+    state.streak.best = Math.max(state.streak.best, state.streak.count);
+  }
+
+  if (sum.passed) {
+    day.lessons++;
+    if (sum.kind === 'review') {
+      coins += COINS.review;
+    } else {
+      const rec = (state.lessons[sum.lessonId] ??= { stars: 0, runs: 0 });
+      rec.runs++;
+      rec.stars = Math.max(rec.stars, sum.stars);
+      coins += sum.kind === 'boss' ? COINS.boss : COINS.lesson;
+      if (sum.stars === 3) coins += COINS.threeStars;
+      if (sum.mistakes === 0) state.stats.perfect++;
+      if (sum.kind === 'boss') state.stats.bosses++;
+    }
+  }
+  state.stats.bestCombo = Math.max(state.stats.bestCombo, sum.maxCombo);
+
+  const goalReached = !goalBefore && todayXp() >= state.dailyGoal;
+  if (goalReached) coins += COINS.dailyGoal;
+  const newAchievements = checkAchievements(ctx);
+  coins += newAchievements.length * COINS.achievement;
+  state.coins += coins;
+  save();
+
+  const streak = currentStreak();
+  return { coins, goalReached, newAchievements, streak, streakGrew: streak > streakBefore };
+}
+
+// ---------- письменные задачи ----------
+
+// Очки письменной части. Запись решения стоит больше ответа: на основном туре оценивают её.
+// first / second — верный ответ с первой и со второй попытки; sheet — «решил на листе» у задачи,
+// ответ которой проверяет родитель; mark — каждая из трёх отметок за запись решения;
+// right — отметка родителя «ответ верный».
+export const PAPER_XP = { first: 15, second: 8, sheet: 5, mark: 10, right: 10 };
+export const PAPER_MARKS = ['order', 'because', 'check', 'right'];
+
+/** Очки, которые начисляет родитель: в общий счёт и в отдельное поле дня — в дневную цель, серию и монеты они не входят. */
+function parentXp(date, xp) {
+  state.xp += xp;
+  const day = (state.days[date] ??= { xp: 0, lessons: 0 });
+  day.paperXp = (day.paperXp ?? 0) + xp;
+}
+
+const paperCard = key => (state.paper.cards[key] ??= { tries: [], date: null, ok: null, xp: 0, marks: {}, paid: [] });
+
+/** Шаг ученика: день, серия, дневная цель и достижения — как за занятие; запись об уроке не создаётся. */
+function paperStep(rec, ok, xp) {
+  rec.date = todayStr();
+  rec.ok = ok;
+  rec.xp = xp;
+  return finishLesson({ kind: 'paper', passed: false, xp, maxCombo: 0 });
+}
+
+/**
+ * Попытка ответа на карточку. Попытка сохраняется сразу: перезагрузка страницы её не возвращает.
+ * После верного ответа или последней попытки карточка закрыта — повторный вызов вернёт null.
+ */
+export function paperTry(key, value, ok, limit) {
+  const rec = paperCard(key);
+  if (rec.date) return null;
+  rec.tries.push(String(value));
+  if (!ok && rec.tries.length < limit) {
+    save();
+    return { done: false, ok: false, left: limit - rec.tries.length, xp: 0 };
+  }
+  const xp = !ok ? 0 : rec.tries.length === 1 ? PAPER_XP.first : PAPER_XP.second;
+  return { done: true, ok, left: 0, xp, ...paperStep(rec, ok, xp) };
+}
+
+/** «Решил на листе» — для задач, ответ которых проверяет родитель. */
+export function paperSheet(key) {
+  const rec = paperCard(key);
+  if (rec.date) return null;
+  return { done: true, ok: null, left: 0, xp: PAPER_XP.sheet, ...paperStep(rec, null, PAPER_XP.sheet) };
+}
+
+/**
+ * Отметка родителя. Очки идут в общий счёт и в отдельное поле дня ответа (paperXp), которое
+ * в дневную цель не входит: отметка не продлевает серию, не даёт монет и не отнимает их у занятия,
+ * сделанного в тот же день позже. Каждая отметка оплачивается один раз; снятая очков не отнимает.
+ */
+export function paperMark(key, mark, on) {
+  const rec = state.paper.cards[key];
+  if (!rec?.date || !PAPER_MARKS.includes(mark)) return 0;
+  rec.marks[mark] = !!on;
+  let gained = 0;
+  const payable = mark !== 'right' || rec.ok !== true; // ответ, засчитанный приложением, второй раз не оплачивается
+  if (on && payable && !rec.paid.includes(mark)) {
+    rec.paid.push(mark);
+    gained = mark === 'right' ? PAPER_XP.right : PAPER_XP.mark;
+    parentXp(rec.date, gained);
+  }
+  save();
+  return gained;
+}
+
+export const hasPin = () => !!state.paper.pin;
+export const checkPin = pin => !!state.paper.pin && String(pin) === state.paper.pin;
+
+/** Задать PIN родителя (четыре цифры). Сменить можно, только назвав прежний. */
+export function setPin(next, prev = '') {
+  if (!/^\d{4}$/.test(String(next))) return false;
+  if (state.paper.pin && !checkPin(prev)) return false;
+  state.paper.pin = String(next);
+  save();
+  return true;
+}
+
+export function openWeek(id) {
+  if (state.paper.weeks.includes(id)) return false;
+  state.paper.weeks.push(id);
+  save();
+  return true;
+}
+
+// ---------- журнал проб ----------
+
+// Очки за пробу — фиксированные и один раз: за то, что проба написана и внесена, а не за балл.
+// Иначе очки давили бы на проверяющего против правила «спорный случай — в пользу более низкого балла».
+export const TRIAL_XP = 50;
+
+/**
+ * Сохранить запись пробы (можно частично — так вносится первая половина пробы по половинам).
+ * trial — проба из content/trials.js: каталог хранилище не знает, его передаёт экран.
+ * Когда строка выбрана у всех задач, ученик один раз получает TRIAL_XP — в общий счёт и в день ввода.
+ * Возвращает { gained, complete } или null, если запись не годится (см. entryProblem в js/journal.js).
+ */
+export function journalSave(trial, { date, rows, note = '' }) {
+  const today = todayStr();
+  const entry = { date: String(date ?? ''), rows: Array.isArray(rows) ? rows.map(r => String(r ?? '')) : rows, note: String(note ?? '').trim().slice(0, 500) };
+  if (entryProblem(trial, entry, today)) return null;
+  const j = state.journal;
+  // Отметка «разобрано» остаётся только у задач, которые по новой записи всё ещё нужно разбирать:
+  // если строку подняли до верхней, а потом опустили снова, задача возвращается в список неразобранной.
+  entry.redo = (j.trials[trial.id]?.redo ?? []).filter(n => {
+    const i = trial.tasks.findIndex(t => t.n === n);
+    const row = i < 0 ? null : rowOf(trial.tasks[i], entry.rows[i]);
+    return !!row && row.points < trial.tasks[i].max;
+  });
+  j.trials[trial.id] = entry;
+  const complete = isComplete(trial, entry);
+  let gained = 0;
+  if (complete && !j.paid.includes(trial.id)) {
+    j.paid.push(trial.id);
+    gained = TRIAL_XP;
+    parentXp(today, gained);
+  }
+  save();
+  return { gained, complete };
+}
+
+/** Удалить запись пробы. Начисленные очки остаются, и повторный ввод новых не даёт. */
+export function journalDelete(id) {
+  if (!state.journal.trials[id]) return false;
+  delete state.journal.trials[id];
+  save();
+  return true;
+}
+
+/** Отметка «разобрано» у задачи пробы. */
+export function journalRedo(id, n, on) {
+  const entry = state.journal.trials[id];
+  if (!entry) return false;
+  const set = new Set(entry.redo ?? []);
+  if (on) set.add(n);
+  else set.delete(n);
+  entry.redo = [...set].sort((a, b) => a - b);
+  save();
+  return true;
+}
+
+export function buy(reward) {
+  if (state.coins < reward.price) return false;
+  if (!Array.isArray(state.purchases)) state.purchases = [];
+  state.purchases.unshift({
+    id: reward.id,
+    icon: reward.icon,
+    title: reward.title,
+    price: reward.price,
+    date: todayStr(),
+    given: false,
+  });
+  state.coins -= reward.price; // после записи: монеты не списываются без покупки
+  save();
+  return true;
+}
+
+// ---------- награды от родителей (FEATURES.parentRewards) ----------
+// Список наград живёт в прогрессе (state.rewards). Каталог хранилище не знает: семейный список
+// из content/rewards.js передаёт экран (family). Записи из файла прогресса — чужие данные: магазин
+// показывает только годные (rewardProblem), состояние при чтении не меняется.
+
+/** Значки наград: не новее Unicode 10, чтобы были видны и на старых Android. */
+export const REWARD_ICONS = ['📺', '🎮', '🍦', '🎲', '🎁', '🎬', '📚', '⚽', '🚲', '🍰', '🍕', '🎨', '🎧', '🎡', '🏊', '🌳', '🎈', '⭐'];
+export const REWARDS_MAX = 30;
+export const REWARD_TITLE_MAX = 40;
+export const REWARD_PRICE_MAX = 9999;
+
+/** Что не так с наградой; null — годится. Так проверяются и записи редактора, и записи из файла. */
+export function rewardProblem(r) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return 'это не награда';
+  if (typeof r.id !== 'string' || !/^[a-z0-9-]{1,24}$/.test(r.id)) return 'у награды нет id';
+  if (typeof r.title !== 'string' || !r.title.trim()) return 'Впишите название награды';
+  if (r.title.trim().length > REWARD_TITLE_MAX) return `Название — не длиннее ${REWARD_TITLE_MAX} знаков`;
+  if (!Number.isInteger(r.price) || r.price < 1 || r.price > REWARD_PRICE_MAX) return `Цена — целое число монет от 1 до ${REWARD_PRICE_MAX}`;
+  if (!REWARD_ICONS.includes(r.icon)) return 'Выберите значок';
+  return null;
+}
+
+/** Награды магазина. Без parentRewards — начальный список издания как есть. С ним — список родителя из
+ *  прогресса (пока его не заполняли — family: дома семейный список, у класса он пуст); негодные записи и повторы id пропускаются. */
+export function shopRewards(family) {
+  if (!FEATURES.parentRewards) return family;
+  const list = Array.isArray(state.rewards) ? state.rewards : state.rewards == null ? family : [];
+  const seen = new Set();
+  return list.filter(r => !rewardProblem(r) && !seen.has(r.id) && seen.add(r.id)).slice(0, REWARDS_MAX);
+}
+
+/** id новой награды — от времени создания: id удалённой награды не достанется новой (вторая вкладка с
+ *  прежним списком не правит чужую), с наградами из покупок и семейного списка не совпадает. */
+let lastRewardTime = 0; // две награды за одну миллисекунду (в проверках) всё равно получают разные id
+function nextRewardId(list) {
+  const taken = new Set([...list, ...(Array.isArray(state.purchases) ? state.purchases : [])].map(r => r?.id));
+  let n = Math.max(Date.now(), lastRewardTime + 1);
+  while (taken.has('r' + n.toString(36))) n++;
+  lastRewardTime = n;
+  return 'r' + n.toString(36);
+}
+
+/** Добавить (без id) или изменить (с id) награду родителя. Возвращает сохранённую награду или null. */
+export function saveReward(family, { id = null, icon, title, price }) {
+  if (!FEATURES.parentRewards) return null;
+  const list = shopRewards(family);
+  const at = id == null ? -1 : list.findIndex(r => r.id === id);
+  if (id != null && at < 0) return null; // награду удалили (например во второй вкладке)
+  if (id == null && list.length >= REWARDS_MAX) return null;
+  const item = { id: id ?? nextRewardId(list), icon, title: typeof title === 'string' ? title.trim() : title, price };
+  if (rewardProblem(item)) return null;
+  state.rewards = at < 0 ? [...list, item] : list.map(r => (r.id === id ? item : r));
+  save();
+  return item;
+}
+
+/** Удалить награду родителя. Покупки — снимки, их удаление не задевает. */
+export function removeReward(family, id) {
+  if (!FEATURES.parentRewards) return false;
+  const list = shopRewards(family);
+  if (!list.some(r => r.id === id)) return false;
+  state.rewards = list.filter(r => r.id !== id);
+  save();
+  return true;
+}
+
+/** Убрать PIN — только назвав прежний. */
+export function removePin(prev) {
+  if (!checkPin(prev)) return false;
+  state.paper.pin = '';
+  save();
+  return true;
+}
+
+/** Забытый PIN (версия для класса): сбросить PIN и список наград. Уроки, монеты, покупки, настройки
+ *  и записи письменной части остаются — домашний файл, побывавший здесь, вернётся домой без потерь. */
+export function forgetPin() {
+  if (!FEATURES.pinReset) return false;
+  state.paper.pin = '';
+  state.rewards = null;
+  save();
+  return true;
+}
+
+export function resetAll() {
+  state = fresh();
+  save();
+}
+
+export const exportData = () => JSON.stringify(state, null, 2);
+
+export function importData(json) {
+  const data = JSON.parse(json);
+  if (!data || data.v !== 1) throw new Error('Это не файл прогресса Архибары');
+  state = merge(fresh(), data);
+  save();
+}

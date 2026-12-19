@@ -1,0 +1,178 @@
+// Главный экран: дорожка уроков к кадке Архимеда — испытанию в конце раздела.
+
+import { state, save, currentStreak, practicedToday, todayXp, isDone, isUnlocked } from '../store.js';
+import { startLesson, startReview, dueCount, currentTrack, BOSS_HEARTS } from '../flow.js';
+import { go } from '../nav.js';
+import { topbar, tabbar, openSheet, stars, drops, shade, MASCOT, MASCOT_HEAD } from '../ui.js';
+import { toast, sfx } from '../fx.js';
+import { esc, plural } from '../util.js';
+import { paperCardHtml } from './paper.js';
+import { FEATURES } from '../edition.js';
+
+// Отрезок дорожки от плитки до следующей. Плитки стоят по сторонам через одну, поэтому рисунок один,
+// справа налево он отражён. Растягивается стилями: концы всегда в центрах плиток (раздел «карта» в css).
+const CURVE = 'M0 0C0 75 100 25 100 100';
+const ROAD = `<svg class="road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${CURVE}"/><path class="dots" d="${CURVE}"/></svg>`;
+
+export function homeScreen(root) {
+  // Карта, порядок открытия и «Начать» — по выбранной линии уроков.
+  const track = currentTrack();
+  const currentId = track.order.find(id => !isDone(id)) ?? null;
+  const due = dueCount();
+
+  const nodeHtml = (l, i, lessons, u) => {
+    const rec = state.lessons[l.id];
+    const cls = rec ? 'done' : l.id === currentId ? 'current' : isUnlocked(l.id, track.order) ? 'open' : 'locked';
+    const icon = { done: '✓', current: '★', open: '★', locked: '🔒' }[cls];
+    const status = {
+      done: l.boss ? 'пройдено' : `пройден, звёзд: ${rec?.stars} из 3`,
+      current: l.boss ? 'открыто, следующее' : 'открыт, следующий',
+      open: l.boss ? 'открыто' : 'открыт',
+      locked: l.boss ? 'закрыто' : 'закрыт',
+    }[cls];
+    let note;
+    if (rec) note = l.boss ? 'Вода в кадке осталась!' : stars(rec.stars);
+    else if (l.boss) note = `${BOSS_HEARTS} ${plural(BOSS_HEARTS, 'капля', 'капли', 'капель')} воды`;
+    else if (cls !== 'locked') note = `${l.size} ${plural(l.size, 'задача', 'задачи', 'задач')}`;
+    else note = i > 0 ? `после урока ${lessons[i - 1].no}` : `после раздела ${u.no - 1}`;
+    return `
+      <div class="node-wrap ${i % 2 ? 'r' : ''}">
+        ${i < lessons.length - 1 ? ROAD : ''}
+        <button class="node ${cls} ${l.boss ? 'boss' : ''}" data-lesson="${l.id}" aria-label="${esc(l.title)} — ${status}">${
+          l.boss ? `${MASCOT}${cls === 'done' || cls === 'locked' ? `<span class="node-badge">${icon}</span>` : ''}` : icon
+        }</button>
+        <div class="node-label">
+          <div class="node-title">${esc(l.title)}</div>
+          <div class="node-note">${note}</div>
+          ${cls === 'current' ? '<div class="node-go">Начать</div>' : ''}
+        </div>
+      </div>`;
+  };
+
+  const unitHtml = u => `
+    <section class="unit" style="--c:${u.color}">
+      <div class="unit-head">
+        <div class="unit-icon">${u.icon}</div>
+        <div class="unit-text">
+          <div class="unit-kicker">Раздел ${u.no}</div>
+          <h2>${esc(u.title)}</h2>
+          <p>${esc(u.subtitle)}</p>
+        </div>
+        <button class="unit-theory" data-theory="${u.id}">📖<span>Теория</span></button>
+      </div>
+      <div class="nodes">${u.lessons.map((l, i, all) => nodeHtml(l, i, all, u)).join('')}</div>
+    </section>`;
+
+  root.innerHTML = `
+    ${topbar()}
+    <main class="page">
+      ${helloHtml()}
+      ${
+        due
+          ? `<button class="review-card" data-act="review">
+               <span class="review-icon">🔁</span>
+               <span class="review-text"><b>Работа над ошибками</b><small>${due} ${plural(due, 'задача ждёт', 'задачи ждут', 'задач ждут')} повторения</small></span>
+               <span class="review-go">▶</span>
+             </button>`
+          : ''
+      }
+      ${FEATURES.paper ? paperCardHtml() : ''}
+      ${track.units.map(unitHtml).join('')}
+      <div class="path-end">🚧 Новые разделы появятся позже</div>
+    </main>
+    ${tabbar('home')}`;
+
+  root.onclick = e => {
+    // Подпись у плитки — та же кнопка: в название и «Начать» попасть легче, чем в плитку.
+    const node = e.target.closest('.node-label')?.parentElement.querySelector('.node') ?? e.target.closest('[data-lesson]');
+    if (node) return openLesson(track, track.lessons.find(l => l.id === node.dataset.lesson));
+    const theory = e.target.closest('[data-theory]');
+    if (theory) return showTheory(track.units.find(u => u.id === theory.dataset.theory));
+    // В очереди могли остаться только снятые задачи: тогда очередь пустеет — перерисовываем карту.
+    if (e.target.closest('[data-act="review"]') && !startReview()) go('home');
+  };
+
+  // К текущему уроку прокручиваем, только если он не помещается на первом экране:
+  // иначе приветствие и «работа над ошибками» наверху остались бы за кадром.
+  requestAnimationFrame(() => {
+    const node = root.querySelector('.node.current');
+    const tabbarHeight = root.querySelector('.tabbar')?.offsetHeight ?? 0;
+    if (node && node.getBoundingClientRect().bottom > innerHeight - tabbarHeight) node.scrollIntoView({ block: 'center' });
+  });
+}
+
+function helloHtml() {
+  const xp = todayXp();
+  const goal = state.dailyGoal;
+  const streak = currentStreak();
+  let msg;
+  if (xp >= goal) msg = 'Цель на сегодня выполнена. Ты молодец! 🎉';
+  else if (!practicedToday() && streak > 0)
+    msg = `Серия — ${streak} ${plural(streak, 'день', 'дня', 'дней')} подряд. Пройди урок, чтобы она не сгорела!`;
+  else if (xp > 0) msg = `До цели осталось ${goal - xp} XP. Ещё немного!`;
+  else msg = 'Готов размяться? Один урок — и день прошёл не зря.';
+  return `
+    <section class="hello">
+      <div class="hello-mascot">${MASCOT_HEAD}</div>
+      <div class="hello-bubble">
+        <b>Привет, ${esc(state.name)}!</b> ${msg}
+        <div class="goal">
+          <div class="goal-bar"><div style="width:${Math.min(100, Math.round((100 * xp) / goal))}%"></div></div>
+          <span>${xp} / ${goal} XP</span>
+        </div>
+      </div>
+    </section>`;
+}
+
+function openLesson(track, l) {
+  const u = track.units.find(x => x.id === l.unit);
+  if (!isUnlocked(l.id, track.order)) {
+    toast('🔒 Сначала пройди предыдущие уроки');
+    return;
+  }
+  sfx('tap');
+  const rec = state.lessons[l.id];
+  const about = l.boss
+    ? `${l.size} ${plural(l.size, 'задача', 'задачи', 'задач')} посложнее. У Архибары ${BOSS_HEARTS} ${plural(BOSS_HEARTS, 'капля', 'капли', 'капель')} воды ${drops(BOSS_HEARTS)}. Каждая ошибка — одна капля проливается. Сбереги хотя бы одну!`
+    : `${l.size} ${plural(l.size, 'задача', 'задачи', 'задач')}. Ошибаться можно: задача вернётся в конце урока.`;
+  const sheet = openSheet(`
+    <div class="sheet-kicker" style="color:${u.color}">Раздел ${u.no} · ${l.boss ? 'Испытание' : `Урок ${l.no}`}</div>
+    <h3>${esc(l.boss ? `Испытание: ${u.title}` : l.title)}</h3>
+    <p class="muted">${about}</p>
+    ${rec && !l.boss ? `<div class="sheet-stars">${stars(rec.stars)}</div>` : ''}
+    <div class="sheet-actions">
+      <button class="btn ghost" data-open-theory>📖 Теория</button>
+      <button class="btn" data-start style="--btn:${u.color}; --btn-d:${shade(u.color)}">${rec ? 'Пройти ещё раз' : 'Начать'}</button>
+    </div>`);
+  const begin = () => {
+    sheet.close();
+    // Перед первым уроком раздела показываем теорию.
+    if (state.seenTheory[u.id]) startLesson(l);
+    else showTheory(u, () => startLesson(l));
+  };
+  sheet.el.querySelector('[data-start]').onclick = begin;
+  sheet.el.querySelector('[data-open-theory]').onclick = () => {
+    sheet.close();
+    showTheory(u);
+  };
+  sheet.el.querySelector('[data-start]').focus();
+}
+
+function showTheory(u, then) {
+  const sheet = openSheet(
+    `
+    <div class="sheet-kicker" style="color:${u.color}">Теория · Раздел ${u.no}</div>
+    <h3>${u.icon} ${esc(u.title)}</h3>
+    <div class="theory">${u.theory}</div>
+    <div class="sheet-actions">
+      <button class="btn" data-ok style="--btn:${u.color}; --btn-d:${shade(u.color)}">${then ? 'Понятно, к задачам!' : 'Понятно'}</button>
+    </div>`,
+    { cls: 'tall' },
+  );
+  sheet.el.querySelector('[data-ok]').onclick = () => {
+    state.seenTheory[u.id] = true;
+    save();
+    sheet.close();
+    then?.();
+  };
+}

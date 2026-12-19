@@ -1,0 +1,79 @@
+// Итог занятия: звёзды, очки, монеты, серия, новые достижения.
+
+import { go } from '../nav.js';
+import { startLesson, startReview, dueCount, lessonById } from '../flow.js';
+import { stars, MASCOT, TUB_EMPTY, COIN } from '../ui.js';
+import { sfx, confetti } from '../fx.js';
+import { plural } from '../util.js';
+
+export function resultScreen(root, { summary: s, reward: r }) {
+  const failed = !s.passed;
+  const title = failed
+    ? 'Вода расплескалась'
+    : s.kind === 'boss'
+      ? 'Испытание пройдено!'
+      : s.kind === 'review'
+        ? 'Ошибки исправлены!'
+        : s.stars === 3
+          ? 'Идеально!'
+          : 'Урок пройден!';
+  const subtitle = failed
+    ? 'Испытания и должны быть трудными. Повтори уроки раздела, загляни в теорию — и попробуй ещё раз!'
+    : s.mistakes === 0
+      ? 'Ни одной ошибки — вот это уровень!'
+      : `Ошибок: ${s.mistakes}. Они попали в «работу над ошибками» — там их можно закрепить.`;
+  const time = `${Math.floor(s.seconds / 60)}:${String(s.seconds % 60).padStart(2, '0')}`;
+
+  const perks = [];
+  if (r.coins) perks.push(`<div class="perk">${COIN} <b>+${r.coins}</b> ${plural(r.coins, 'монета', 'монеты', 'монет')}</div>`);
+  if (r.streakGrew) perks.push(`<div class="perk">🔥 Серия: <b>${r.streak}</b> ${plural(r.streak, 'день', 'дня', 'дней')} подряд</div>`);
+  if (r.goalReached) perks.push('<div class="perk">🎯 Дневная цель выполнена!</div>');
+  for (const a of r.newAchievements)
+    perks.push(`<div class="perk ach">${a.icon} Достижение: <b>${a.title}</b></div>`);
+
+  const more = !failed && s.kind !== 'review' && s.mistakes > 0 && dueCount() > 0;
+
+  root.innerHTML = `
+    <main class="result ${failed ? 'failed' : ''}">
+      <div class="result-mascot">${failed ? TUB_EMPTY : s.kind === 'boss' ? '🏆' : MASCOT}</div>
+      <h1>${title}</h1>
+      ${!failed && s.kind === 'lesson' ? `<div class="result-stars">${stars(s.stars)}</div>` : ''}
+      <p class="muted">${subtitle}</p>
+      <div class="tiles">
+        <div class="tile xp"><span>Очки</span><b>+${s.xp} XP</b></div>
+        <div class="tile acc"><span>Точность</span><b>${s.accuracy}%</b></div>
+        <div class="tile time"><span>Время</span><b>${time}</b></div>
+      </div>
+      <div class="perks">${perks.join('')}</div>
+      <div class="result-actions ${failed ? 'pair' : ''}">
+        ${
+          failed
+            ? '<button class="btn ghost" data-act="home">На карту</button><button class="btn" data-act="retry">Ещё раз</button>'
+            : `<button class="btn big" data-act="home">Продолжить</button>
+               ${more ? '<button class="btn ghost" data-act="review">🔁 Исправить ошибки сейчас</button>' : ''}`
+        }
+      </div>
+    </main>`;
+
+  root.onclick = e => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'home') go('home');
+    else if (act === 'retry') startLesson(lessonById(s.lessonId));
+    else if (act === 'review' && !startReview()) go('home');
+  };
+
+  const onKey = e => {
+    if (e.key === 'Enter' && !e.repeat) {
+      e.preventDefault();
+      failed ? startLesson(lessonById(s.lessonId)) : go('home');
+    }
+  };
+  document.addEventListener('keydown', onKey);
+
+  if (failed) sfx('fail');
+  else {
+    sfx('win');
+    confetti();
+  }
+  return () => document.removeEventListener('keydown', onKey);
+}

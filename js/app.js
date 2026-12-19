@@ -1,0 +1,62 @@
+import { initNav, go, screenNow, refresh } from './nav.js';
+import { state, watchOtherTabs } from './store.js';
+import { FEATURES } from './edition.js';
+import { watchUpdates } from './offline.js';
+import { sheetOpen, onSheetsClosed } from './ui.js';
+import { welcomeScreen } from './screens/welcome.js';
+import { homeScreen } from './screens/home.js';
+import { lessonScreen } from './screens/lesson.js';
+import { resultScreen } from './screens/result.js';
+import { profileScreen } from './screens/profile.js';
+import { shopScreen } from './screens/shop.js';
+import { paperScreen, parentScreen } from './screens/paper.js';
+import { journalScreen } from './screens/journal.js';
+import { rewardsScreen } from './screens/rewards.js';
+
+initNav(document.getElementById('app'), {
+  welcome: welcomeScreen,
+  home: homeScreen,
+  lesson: lessonScreen,
+  result: resultScreen,
+  profile: profileScreen,
+  shop: shopScreen,
+  // письменная часть и журнал проб — только в домашнем издании (js/edition.js)
+  ...(FEATURES.paper && {
+    paper: paperScreen,
+    parent: parentScreen, // сам проверяет PIN: по ссылке data-go без PIN не открывается
+  }),
+  ...(FEATURES.journal && { journal: journalScreen }), // тоже за PIN
+  ...(FEATURES.parentRewards && { rewards: rewardsScreen }), // награды и цены — за PIN
+});
+
+// Любой элемент с data-go="экран" работает как ссылка (нижняя панель и т.п.).
+document.addEventListener('click', e => {
+  const link = e.target.closest('[data-go]');
+  if (link) go(link.dataset.go);
+});
+
+// Вторая вкладка. Когда другая вкладка сохраняет прогресс, js/store.js заменяет состояние в памяти
+// сохранённым — иначе эта вкладка при следующем сохранении затёрла бы чужую запись (например пробу
+// в журнале). Страница не перезагружается. Экраны-списки рисуются заново на месте; урок, итоги,
+// карточка письменной задачи и форма пробы не трогаются: набранное в них живёт вне состояния.
+// Скрытая вкладка перерисуется, когда на неё вернутся, открытая шторка — когда её закроют.
+// Здесь нельзя вызывать save(): вкладки отвечали бы друг другу без конца.
+const LISTS = ['home', 'profile', 'shop', 'parent', 'rewards'];
+const isList = s => !!s && (LISTS.includes(s.name) || (s.name === 'paper' && !s.params?.key) || (s.name === 'journal' && !s.params?.trial));
+let stale = false;
+function redraw() {
+  if (!stale || document.hidden || sheetOpen()) return;
+  stale = false;
+  if (isList(screenNow())) refresh();
+}
+watchOtherTabs(() => {
+  stale = true;
+  redraw();
+});
+document.addEventListener('visibilitychange', redraw);
+onSheetsClosed(redraw);
+
+go(state.name ? 'home' : 'welcome');
+
+// Офлайн и обновления — только версия для класса (дома service worker не появляется никогда).
+if (FEATURES.serviceWorker) watchUpdates();

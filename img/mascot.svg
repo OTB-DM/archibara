@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="fur" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#ecc08a"/><stop offset="0.55" stop-color="#d9a066"/><stop offset="1" stop-color="#b9824c"/>
+    </radialGradient>
+    <radialGradient id="muz" cx="0.4" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#b98153"/><stop offset="1" stop-color="#8e5c35"/>
+    </radialGradient>
+    <linearGradient id="wood" x1="0" x2="1">
+      <stop offset="0" stop-color="#7c4526"/><stop offset="0.35" stop-color="#a8653a"/><stop offset="0.7" stop-color="#9a5a33"/><stop offset="1" stop-color="#6e3c20"/>
+    </linearGradient>
+    <radialGradient id="water" cx="0.5" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#4f86e0"/><stop offset="1" stop-color="#20409a"/>
+    </radialGradient>
+    <clipPath id="above"><rect x="0" y="0" width="200" height="127"/></clipPath>
+  </defs>
+  <!-- кадка -->
+  <path d="M30 122 L40 182 Q42 190 52 190 L148 190 Q158 190 160 182 L170 122 Z" fill="url(#wood)"/>
+  <g stroke="#5e321b" stroke-width="2" opacity=".55">
+    <path d="M58 128 L62 188"/><path d="M84 130 L85 190"/><path d="M116 130 L115 190"/><path d="M142 128 L138 188"/>
+  </g>
+  <path d="M33 142 Q100 156 167 142 L165 152 Q100 166 35 152 Z" fill="#6b3a20"/>
+  <path d="M38 170 Q100 182 162 170 L161 178 Q100 190 39 178 Z" fill="#6b3a20"/>
+  <!-- обод и вода -->
+  <ellipse cx="100" cy="122" rx="71" ry="17" fill="#b87346"/>
+  <ellipse cx="100" cy="122" rx="63" ry="12.5" fill="url(#water)"/>
+  <path d="M40 117 Q60 108 92 106" stroke="#d99a68" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>
+  <!-- капибара -->
+  <g clip-path="url(#above)"><g transform="translate(0 -12)">
+    <ellipse cx="100" cy="142" rx="54" ry="34" fill="url(#fur)"/>
+    <circle cx="70" cy="48" r="12" fill="#c98f58"/><circle cx="130" cy="48" r="12" fill="#c98f58"/>
+    <circle cx="71" cy="49" r="6" fill="#a8703f"/><circle cx="129" cy="49" r="6" fill="#a8703f"/>
+    <path d="M58 70 Q60 40 100 38 Q140 40 142 70 L146 112 Q146 132 100 134 Q54 132 54 112 Z" fill="url(#fur)"/>
+    <ellipse cx="100" cy="106" rx="27" ry="21" fill="url(#muz)"/>
+    <path d="M91 99 L100 106 L109 99 M100 106 L100 115" stroke="#3a2415" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M73 80 Q80 88 87 80" stroke="#3a2415" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+    <path d="M113 80 Q120 88 127 80" stroke="#3a2415" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+    <!-- лавровый венок -->
+    <g fill="#7f9f45" stroke="#5f7d30" stroke-width=".8">
+      <ellipse cx="64" cy="64" rx="7" ry="3.4" transform="rotate(-60 64 64)"/>
+      <ellipse cx="70" cy="54" rx="7" ry="3.4" transform="rotate(-40 70 54)"/>
+      <ellipse cx="80" cy="47" rx="7" ry="3.4" transform="rotate(-20 80 47)"/>
+      <ellipse cx="92" cy="43" rx="7" ry="3.4" transform="rotate(-6 92 43)"/>
+      <ellipse cx="108" cy="43" rx="7" ry="3.4" transform="rotate(6 108 43)"/>
+      <ellipse cx="120" cy="47" rx="7" ry="3.4" transform="rotate(20 120 47)"/>
+      <ellipse cx="130" cy="54" rx="7" ry="3.4" transform="rotate(40 130 54)"/>
+      <ellipse cx="136" cy="64" rx="7" ry="3.4" transform="rotate(60 136 64)"/>
+    </g>
+  </g></g>
+  <!-- вода перед капибарой -->
+  <path d="M42 127 Q100 140 158 127 Q150 134 100 135 Q50 134 42 127 Z" fill="#2c55b8" opacity=".9"/>
+  <path d="M56 127 Q100 132 144 127" stroke="#9fc2ff" stroke-width="1.6" fill="none" opacity=".8"/>
+  <path d="M48 124 Q60 120 72 124 M128 124 Q140 120 152 124" stroke="#9fc2ff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".85"/>
+  <!-- передний край обода -->
+  <path d="M29 122 Q29 139 100 139 Q171 139 171 122 Q171 134 100 134.5 Q37 134 29 122 Z" fill="#9a5b34"/>
+  <!-- корона Гиерона плавает -->
+  <g transform="translate(134 109) scale(1.35)">
+    <path d="M0 8 L2 0 L6 5 L10 -2 L14 5 L18 0 L20 8 Z" fill="#f3c242" stroke="#c9952a" stroke-width="1"/>
+    <circle cx="6" cy="5" r="1.1" fill="#fff6cf"/><ellipse cx="10" cy="9" rx="12" ry="2.5" fill="#9fc2ff" opacity=".5"/>
+  </g>
+</svg>

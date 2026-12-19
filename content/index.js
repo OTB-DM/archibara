@@ -1,0 +1,182 @@
+// Реестр контента: собирает темы и карту курса, умеет подобрать задачи для урока.
+
+import { mulberry32, shuffle } from '../js/util.js';
+import { course } from './course.js';
+import { grade2, GRADE2_ONLY } from './grade2.js';
+import parity from './topics/parity.js';
+import pigeonhole from './topics/pigeonhole.js';
+import knights from './topics/knights.js';
+import counting from './topics/counting.js';
+import numbers from './topics/numbers.js';
+import motion from './topics/motion.js';
+import patterns from './topics/patterns.js';
+import sets from './topics/sets.js';
+import clsParity from './class/parity.js';
+import clsPigeonhole from './class/pigeonhole.js';
+import clsKnights from './class/knights.js';
+import clsCounting from './class/counting.js';
+import clsNumbers from './class/numbers.js';
+import clsMotion from './class/motion.js';
+import clsPatterns from './class/patterns.js';
+import clsSets from './class/sets.js';
+
+// Задачи только для версии для класса (content/class/<тема>.js). В проекте модули пустые, и всё ниже
+// ничего не меняет: темы — те же объекты, белые списки и уроки — прежние. В сборке для класса модули
+// подменены настоящими (ADR «Версия для класса: одна кодовая база, издание выбирается при сборке»).
+const CLASS = {
+  parity: clsParity,
+  pigeonhole: clsPigeonhole,
+  knights: clsKnights,
+  counting: clsCounting,
+  numbers: clsNumbers,
+  motion: clsMotion,
+  patterns: clsPatterns,
+  sets: clsSets,
+};
+const OWN = { parity, pigeonhole, knights, counting, numbers, motion, patterns, sets };
+
+/** Тема с задачами и генераторами для класса — новым объектом; без них — та же тема. */
+const withClass = (name, t) => {
+  const c = CLASS[name];
+  return c.tasks.length || c.generators.length ? { ...t, tasks: [...t.tasks, ...c.tasks], generators: [...t.generators, ...c.generators] } : t;
+};
+export const topics = Object.fromEntries(Object.entries(OWN).map(([name, t]) => [name, withClass(name, t)]));
+
+// Записи белого списка: дописываются в те же массивы GRADE2_ONLY — на них ссылаются уроки линии (only).
+for (const [name, c] of Object.entries(CLASS)) {
+  if (!c.only.length) continue;
+  if (!GRADE2_ONLY[name]) throw new Error(`задачи для класса: у темы «${name}» в линии 2 класса нет белого списка`);
+  GRADE2_ONLY[name].push(...c.only);
+}
+
+// Уроки для класса: по разделу (`unit`), перед уроком `before`; без `before` — перед испытанием раздела.
+// Куда урок попадает, решает раздел:
+//   - раздел курса (`numbers`) — в полном курсе; в линии 2 класса — если линия берёт раздел целиком;
+//   - раздел курса, из которого линия берёт поимённые уроки (`knights`), — только в полном курсе;
+//   - свой раздел линии (`counting-2kl`) — только в линии.
+// Неизвестный раздел, урок `before` не из раздела, раздел другой темы — ошибка при загрузке: иначе урок
+// молча пропал бы или встал не туда.
+const CLASS_LESSONS = Object.entries(CLASS).flatMap(([topic, c]) => c.lessons.map(l => ({ ...l, topic })));
+const UNITS = new Map([...course, ...grade2.filter(e => e.id)].map(u => [u.id, u]));
+for (const l of CLASS_LESSONS) {
+  const u = UNITS.get(l.unit);
+  if (!u) throw new Error(`урок для класса ${l.id}: нет раздела «${l.unit}»`);
+  // тема урока — тема раздела: урок модуля одной темы в разделе другой брал бы чужие задачи
+  if (u.topic !== l.topic) throw new Error(`урок для класса ${l.id}: раздел «${l.unit}» другой темы`);
+  if (l.before && !u.lessons.some(x => x.id === l.before)) throw new Error(`урок для класса ${l.id}: в разделе «${l.unit}» нет урока «${l.before}»`);
+}
+
+/** Уроки раздела вместе с уроками для класса: перед `before`, без него — перед испытанием, без испытания — в конец. */
+function withClassLessons(unitId, list) {
+  const out = [...list];
+  for (const { unit, before, topic, ...l } of CLASS_LESSONS) {
+    if (unit !== unitId) continue;
+    const i = before ? out.findIndex(x => x.id === before) : out.findIndex(x => x.boss);
+    out.splice(i < 0 ? out.length : i, 0, l);
+  }
+  return out;
+}
+
+const taskIndex = new Map(); // id задачи → { task, topic }
+const genIndex = new Map(); // id генератора → { gen, topic }
+for (const [topic, t] of Object.entries(topics)) {
+  for (const task of t.tasks) taskIndex.set(task.id, { task, topic });
+  for (const gen of t.generators) genIndex.set(gen.id, { gen, topic });
+}
+
+/** Разделы для карты: номера по порядку, теория (своя у раздела или теория темы), уроки со ссылкой на раздел и тему. */
+const build = list =>
+  list.map(({ named, ...u }, i) => ({
+    ...u,
+    no: i + 1,
+    theory: u.theory ?? topics[u.topic].theory,
+    // раздел с поимённо взятыми уроками уроков для класса не получает (см. выше)
+    lessons: (named ? u.lessons : withClassLessons(u.id, u.lessons)).map((l, j) => ({ ...l, unit: u.id, topic: u.topic, no: j + 1 })),
+  }));
+
+// Полный курс — в том виде и порядке, в каком он записан в course.js.
+export const units = build(course);
+export const lessons = units.flatMap(u => u.lessons);
+export const lessonOrder = lessons.map(l => l.id);
+export const unitById = id => units.find(u => u.id === id);
+
+/** Раздел линии: объект с id берётся как есть; { unit, lessons? } — раздел курса целиком или только названные уроки. */
+function lineUnit(entry) {
+  if (entry.id) return entry;
+  const u = course.find(x => x.id === entry.unit);
+  if (!u) throw new Error(`линия: в курсе нет раздела «${entry.unit}»`);
+  if (!entry.lessons) return u;
+  return {
+    ...u,
+    named: true,
+    lessons: entry.lessons.map(id => {
+      const l = u.lessons.find(x => x.id === id);
+      if (!l) throw new Error(`линия: в разделе «${entry.unit}» нет урока «${id}»`);
+      return l;
+    }),
+  };
+}
+
+function line(id, title, list) {
+  const lineUnits = build(list.map(lineUnit));
+  const lineLessons = lineUnits.flatMap(u => u.lessons);
+  return { id, title, units: lineUnits, lessons: lineLessons, order: lineLessons.map(l => l.id) };
+}
+
+/** Линии — что показывает карта. «Полный курс» — те же объекты, что экспортируются выше. */
+export const tracks = {
+  grade2: line('grade2', '2 класс', grade2),
+  all: { id: 'all', title: 'Полный курс', units, lessons, order: lessonOrder },
+};
+/** Линия по значению настройки; неизвестное значение — линия 2 класса. */
+export const trackById = id => (Object.hasOwn(tracks, id) ? tracks[id] : tracks.grade2);
+
+/** Подходит ли задача или генератор уроку: по уровню и, если у урока есть список only, по списку. */
+export const fitsLesson = (lesson, x) => lesson.levels.includes(x.level) && (!lesson.only || lesson.only.includes(x.id));
+
+/** Сгенерированная задача однозначно задаётся генератором и числом seed —
+ *  это позволяет вернуть ту же самую задачу в «работе над ошибками». */
+export function makeGenerated(genId, seed) {
+  const e = genIndex.get(genId);
+  if (!e) return null;
+  return { key: `gen:${genId}:${seed}`, topic: e.topic, task: { level: e.gen.level, ...e.gen.make(mulberry32(seed)) } };
+}
+
+/** Найти задачу по ключу из статистики: либо id готовой задачи, либо 'gen:<генератор>:<seed>'. */
+export function resolve(key) {
+  if (key.startsWith('gen:')) {
+    const [, genId, seed] = key.split(':');
+    return makeGenerated(genId, Number(seed));
+  }
+  const e = taskIndex.get(key);
+  return e ? { key, topic: e.topic, task: e.task } : null;
+}
+
+/**
+ * Подобрать задачи для одного прохождения урока.
+ * Сначала идут готовые задачи, которые ученик ещё не решал (или решал хуже всего),
+ * примерно треть урока — свежесгенерированные, так что урок можно проходить повторно.
+ */
+export function pickTasks(lesson, taskStats = {}, rnd = Math.random) {
+  const topic = topics[lesson.topic];
+  const fits = x => fitsLesson(lesson, x);
+  // В испытании ошибка проливает каплю воды, поэтому длинные задачи «по шагам» туда не берём.
+  const statics = topic.tasks.filter(t => fits(t) && !(lesson.boss && t.type === 'steps'));
+  const gens = shuffle(topic.generators.filter(fits), rnd);
+  const stat = t => taskStats[t.id] ?? { seen: 0, ok: 0 };
+  const ranked = shuffle(statics, rnd).sort((a, b) => stat(a).ok - stat(b).ok || stat(a).seen - stat(b).seen);
+
+  const wantGen = gens.length ? Math.max(1, Math.round(lesson.size / 3)) : 0;
+  const items = ranked.slice(0, lesson.size - wantGen).map(task => ({ key: task.id, topic: lesson.topic, task }));
+
+  const seen = new Set();
+  for (let i = 0, tries = 0; items.length < lesson.size && gens.length && tries < 60; tries++) {
+    const item = makeGenerated(gens[i % gens.length].id, Math.floor(rnd() * 2 ** 31));
+    if (seen.has(item.task.q)) continue;
+    seen.add(item.task.q);
+    items.push(item);
+    i++;
+  }
+  // От простого к сложному, внутри одного уровня — в случайном порядке.
+  return shuffle(items, rnd).sort((a, b) => a.task.level - b.task.level);
+}

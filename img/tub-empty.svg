@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="wood" x1="0" x2="1">
+      <stop offset="0" stop-color="#7c4526"/><stop offset="0.35" stop-color="#a8653a"/><stop offset="0.7" stop-color="#9a5a33"/><stop offset="1" stop-color="#6e3c20"/>
+    </linearGradient>
+    <linearGradient id="inside" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a2714"/><stop offset="1" stop-color="#7a4526"/>
+    </linearGradient>
+    <linearGradient id="drop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fb6ff"/><stop offset="1" stop-color="#2f6fe0"/>
+    </linearGradient>
+  </defs>
+  <!-- лужа -->
+  <path d="M8 180 Q4 168 26 168 L176 168 Q198 169 193 181 Q187 194 150 193 L48 194 Q13 194 8 180 Z" fill="#8fbcff"/>
+  <path d="M20 179 Q18 173 34 173 M168 187 Q184 186 185 179" stroke="#d6e7ff" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- кадка -->
+  <g transform="translate(0 -18)">
+    <path d="M30 122 L40 182 Q42 190 52 190 L148 190 Q158 190 160 182 L170 122 Z" fill="url(#wood)"/>
+    <g stroke="#5e321b" stroke-width="2" opacity=".55">
+      <path d="M58 128 L62 188"/><path d="M84 130 L85 190"/><path d="M116 130 L115 190"/><path d="M142 128 L138 188"/>
+    </g>
+    <path d="M33 142 Q100 156 167 142 L165 152 Q100 166 35 152 Z" fill="#6b3a20"/>
+    <path d="M38 170 Q100 182 162 170 L161 178 Q100 190 39 178 Z" fill="#6b3a20"/>
+    <!-- обод и сухое нутро -->
+    <ellipse cx="100" cy="122" rx="71" ry="20" fill="#b87346"/>
+    <ellipse cx="100" cy="122" rx="62" ry="14.5" fill="url(#inside)"/>
+    <path d="M70 110 L71 132 M100 108 L100 136 M130 110 L129 132" stroke="#3a1e0f" stroke-width="1.6" opacity=".5"/>
+    <path d="M40 115 Q60 105 92 103" stroke="#d99a68" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>
+    <path d="M166 124 Q176 130 173 142 Q171 151 166 142 Q165 133 161 130 Z" fill="#8fbcff"/>
+  </g>
+  <!-- брызги -->
+  <g fill="url(#drop)">
+    <path d="M42 34 C42 34 32 47 32 55 a10 10 0 0 0 20 0 C52 47 42 34 42 34z" transform="rotate(-24 42 50)"/>
+    <path d="M102 14 C102 14 90 30 90 40 a12 12 0 0 0 24 0 C114 30 102 14 102 14z"/>
+    <path d="M158 36 C158 36 149 48 149 55 a9 9 0 0 0 18 0 C167 48 158 36 158 36z" transform="rotate(24 158 50)"/>
+  </g>
+  <g fill="#fff" opacity=".55">
+    <ellipse cx="97" cy="39" rx="2.6" ry="4.4"/><ellipse cx="38" cy="54" rx="2.2" ry="3.6"/><ellipse cx="155" cy="54" rx="2" ry="3.4"/>
+  </g>
+</svg>
