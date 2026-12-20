@@ -225,7 +225,8 @@ export class Session {
   summary() {
     const passed = this.state === 'finished';
     const stars = !passed ? 0 : this.mistakes === 0 ? 3 : this.mistakes <= 2 ? 2 : 1;
-    const bonus = passed
+    // «Работа над ошибками», где не решено ничего, очков не даёт: иначе дневную цель можно набрать наугад
+    const bonus = passed && !(this.kind === 'review' && !this.solved)
       ? (this.kind === 'boss' ? XP.bossBonus : XP.lessonBonus) + (this.mistakes === 0 ? XP.perfectBonus : 0)
       : 0;
     return {

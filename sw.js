@@ -15,15 +15,15 @@
 //   переход по странице (открытие сайта, ярлык на телефоне) — index.html из кэша.
 // FILES — ровно перечень сборки без sw.js (FILES в tools/dist.mjs): npm run dist сверяет и откажет, если нет.
 
-const BUILD = '314a6637eba3';
+const BUILD = '9546af6a2cc4';
 const PREFIX = 'archibara-class-';
 const CACHE = PREFIX + BUILD;
 const BASE = new URL('./', self.location).href;
 const FILES = [
   'content/class/counting.js', 'content/class/knights.js', 'content/class/motion.js', 'content/class/numbers.js',
   'content/class/parity.js', 'content/class/patterns.js', 'content/class/pigeonhole.js', 'content/class/sets.js',
-  'content/course.js', 'content/grade2.js', 'content/index.js', 'content/lib.js', 'content/paper.js',
-  'content/rewards.js', 'content/topics/counting.js', 'content/topics/knights.js', 'content/topics/motion.js',
+  'content/course.js', 'content/grade2.js', 'content/grade2/knights.js', 'content/index.js', 'content/lib.js',
+  'content/paper.js', 'content/rewards.js', 'content/topics/counting.js', 'content/topics/knights.js', 'content/topics/motion.js',
   'content/topics/numbers.js', 'content/topics/parity.js', 'content/topics/patterns.js',
   'content/topics/pigeonhole.js', 'content/topics/sets.js', 'content/trials.js', 'css/style.css', 'icon.svg',
   'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png', 'img/icon-maskable-512.png',

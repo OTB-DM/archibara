@@ -156,7 +156,7 @@ function openLesson(track, l) {
   const begin = () => {
     sheet.close();
     // Перед первым уроком раздела показываем теорию.
-    if (state.seenTheory[u.id]) startLesson(l);
+    if (state.seenTheory[u.theoryId]) startLesson(l);
     else showTheory(u, () => startLesson(l));
   };
   sheet.el.querySelector('[data-start]').onclick = begin;
@@ -179,7 +179,7 @@ function showTheory(u, then) {
     { cls: 'tall' },
   );
   sheet.el.querySelector('[data-ok]').onclick = () => {
-    state.seenTheory[u.id] = true;
+    state.seenTheory[u.theoryId] = true;
     save();
     sheet.close();
     then?.();

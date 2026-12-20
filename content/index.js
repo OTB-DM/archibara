@@ -11,6 +11,7 @@ import numbers from './topics/numbers.js';
 import motion from './topics/motion.js';
 import patterns from './topics/patterns.js';
 import sets from './topics/sets.js';
+import g2Knights from './grade2/knights.js';
 import clsParity from './class/parity.js';
 import clsPigeonhole from './class/pigeonhole.js';
 import clsKnights from './class/knights.js';
@@ -35,12 +36,17 @@ const CLASS = {
 };
 const OWN = { parity, pigeonhole, knights, counting, numbers, motion, patterns, sets };
 
-/** Тема с задачами и генераторами для класса — новым объектом; без них — та же тема. */
-const withClass = (name, t) => {
-  const c = CLASS[name];
-  return c.tasks.length || c.generators.length ? { ...t, tasks: [...t.tasks, ...c.tasks], generators: [...t.generators, ...c.generators] } : t;
+// Свои задачи линии 2 класса (content/grade2/<тема>.js) — в обоих изданиях. Урок без списка only их не берёт,
+// поэтому полный курс от них не меняется (ADR «Линия 2 класса…», поправка 20.12.2026).
+export const GRADE2_OWN = { knights: g2Knights };
+const lineOnly = new Set(Object.values(GRADE2_OWN).flatMap(m => [...m.tasks, ...m.generators]).map(x => x.id));
+
+/** Тема со своими задачами линии и задачами для класса — новым объектом; без них — та же тема. */
+const withExtra = (name, t) => {
+  const extra = [GRADE2_OWN[name], CLASS[name]].filter(m => m && (m.tasks.length || m.generators.length));
+  return extra.length ? { ...t, tasks: [t, ...extra].flatMap(m => m.tasks), generators: [t, ...extra].flatMap(m => m.generators) } : t;
 };
-export const topics = Object.fromEntries(Object.entries(OWN).map(([name, t]) => [name, withClass(name, t)]));
+export const topics = Object.fromEntries(Object.entries(OWN).map(([name, t]) => [name, withExtra(name, t)]));
 
 // Записи белого списка: дописываются в те же массивы GRADE2_ONLY — на них ссылаются уроки линии (only).
 for (const [name, c] of Object.entries(CLASS)) {
@@ -90,6 +96,7 @@ const build = list =>
     ...u,
     no: i + 1,
     theory: u.theory ?? topics[u.topic].theory,
+    theoryId: u.theoryId ?? u.id, // по этому ключу помним, что теорию уже показывали
     // раздел с поимённо взятыми уроками уроков для класса не получает (см. выше)
     lessons: (named ? u.lessons : withClassLessons(u.id, u.lessons)).map((l, j) => ({ ...l, unit: u.id, topic: u.topic, no: j + 1 })),
   }));
@@ -100,18 +107,22 @@ export const lessons = units.flatMap(u => u.lessons);
 export const lessonOrder = lessons.map(l => l.id);
 export const unitById = id => units.find(u => u.id === id);
 
-/** Раздел линии: объект с id берётся как есть; { unit, lessons? } — раздел курса целиком или только названные уроки. */
+/** Раздел линии: объект с id берётся как есть; { unit, lessons?, … } — раздел курса: целиком или с перечнем уроков.
+ *  В перечне строка — урок курса, объект — урок линии. Остальные поля (title, theory, theoryId…) — вместо полей курса. */
 function lineUnit(entry) {
   if (entry.id) return entry;
-  const u = course.find(x => x.id === entry.unit);
-  if (!u) throw new Error(`линия: в курсе нет раздела «${entry.unit}»`);
-  if (!entry.lessons) return u;
+  const { unit, ...own } = entry;
+  const u = course.find(x => x.id === unit);
+  if (!u) throw new Error(`линия: в курсе нет раздела «${unit}»`);
+  if (!own.lessons) return { ...u, ...own };
   return {
     ...u,
+    ...own,
     named: true,
-    lessons: entry.lessons.map(id => {
+    lessons: own.lessons.map(id => {
+      if (typeof id === 'object') return id;
       const l = u.lessons.find(x => x.id === id);
-      if (!l) throw new Error(`линия: в разделе «${entry.unit}» нет урока «${id}»`);
+      if (!l) throw new Error(`линия: в разделе «${unit}» нет урока «${id}»`);
       return l;
     }),
   };
@@ -131,8 +142,8 @@ export const tracks = {
 /** Линия по значению настройки; неизвестное значение — линия 2 класса. */
 export const trackById = id => (Object.hasOwn(tracks, id) ? tracks[id] : tracks.grade2);
 
-/** Подходит ли задача или генератор уроку: по уровню и, если у урока есть список only, по списку. */
-export const fitsLesson = (lesson, x) => lesson.levels.includes(x.level) && (!lesson.only || lesson.only.includes(x.id));
+/** Подходит ли задача или генератор уроку: по уровню и списку only. Без списка — всё, кроме своих задач линии. */
+export const fitsLesson = (lesson, x) => lesson.levels.includes(x.level) && (lesson.only ? lesson.only.includes(x.id) : !lineOnly.has(x.id));
 
 /** В испытании ошибка проливает каплю воды, поэтому туда не идут длинные задачи: «по шагам» и письменные. */
 export const notForBoss = t => t.type === 'steps' || !!t.written;
