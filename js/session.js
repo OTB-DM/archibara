@@ -22,9 +22,30 @@ export function parseNumber(raw) {
   return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : null;
 }
 
+/** Несколько целых чисел из одного поля: через пробел, запятую или точку с запятой. Не числа — null.
+ *  Точка перед пробелом — тоже разделитель: iPhone превращает двойной пробел в «. ». */
+export function parseNumbers(raw) {
+  const parts = String(raw ?? '')
+    .replace(/\.(?=\s|$)/g, ' ')
+    .split(/[\s,;]+/)
+    .filter(Boolean);
+  return parts.length && parts.every(p => /^\d+$/.test(p)) ? parts.map(Number) : null;
+}
+
+const sorted = list => [...list].sort((a, b) => a - b);
+
+/** Правильный ответ так, как его показывают ученику. */
+export const answerText = q => (q.type === 'numbers' ? q.answer.join(' ') : String(q.answer));
+
 export function isCorrect(q, value) {
   if (q.type === 'choice') return value === q.answer;
   if (q.type === 'number') return parseNumber(value) === q.answer;
+  if (q.type === 'numbers') {
+    const got = parseNumbers(value);
+    if (!got) return false;
+    const [a, b] = q.anyOrder ? [sorted(got), sorted(q.answer)] : [got, q.answer];
+    return a.length === b.length && a.every((x, i) => x === b[i]);
+  }
   return false;
 }
 
@@ -148,7 +169,7 @@ export class Session {
       requeue,
       lostHeart,
       combo: this.combo,
-      correct: String(q.answer),
+      correct: answerText(q),
       solution: q.solution ?? '',
       // общий вывод задачи «по шагам» показываем после последнего шага
       outro: isSteps && finishItem ? it.task.solution ?? '' : '',

@@ -1,7 +1,7 @@
 // Экран урока: вопрос, ответ, мгновенная обратная связь.
 
 import { lessonOrder } from '../../content/index.js';
-import { parseNumber } from '../session.js';
+import { parseNumber, parseNumbers } from '../session.js';
 import { recordAnswer, finishLesson } from '../store.js';
 import { go } from '../nav.js';
 import { confirmSheet, sheetOpen, drops, MASCOT_HEAD } from '../ui.js';
@@ -59,8 +59,11 @@ export function lessonScreen(root, { session }) {
         .join('')}</div>`;
     }
     const mark = locked ? (ui.fb.ok ? 'right' : 'wrong') : '';
-    return `<input class="num-input ${mark}" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false"
-              placeholder="Твой ответ" value="${esc(ui.input)}" ${locked ? 'disabled' : ''} />`;
+    const many = q.type === 'numbers';
+    const field = `<input class="num-input ${mark}" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false"
+              placeholder="${many ? 'Числа через пробел' : 'Твой ответ'}" value="${esc(ui.input)}" ${locked ? 'disabled' : ''} />`;
+    // На цифровой клавиатуре iPhone пробела нет, поэтому у ответа из нескольких чисел он есть на экране.
+    return many ? `<div class="num-row">${field}<button class="btn ghost" type="button" data-act="space" ${locked ? 'disabled' : ''}>пробел</button></div>` : field;
   }
 
   function footHtml(q) {
@@ -103,6 +106,7 @@ export function lessonScreen(root, { session }) {
           <div class="mascot">${MASCOT_HEAD}</div>
           <div class="bubble">${q.q}</div>
         </div>
+        ${session.item.task.written ? '<p class="written-note"><span aria-hidden="true">✍️</span><span>Реши письменно, с обоснованием: сначала на листе, потом впиши ответ.</span></p>' : ''}
         ${answerHtml(q)}
         <div class="hints">${ui.hints.map(h => `<div class="hint">💡 ${h}</div>`).join('')}</div>
       </main>
@@ -112,6 +116,25 @@ export function lessonScreen(root, { session }) {
       input.focus();
       input.setSelectionRange(input.value.length, input.value.length);
     }
+    // mousedown отменяется, чтобы поле не теряло фокус: иначе на телефоне закроется клавиатура.
+    const space = root.querySelector('[data-act="space"]:not([disabled])');
+    if (space) space.onmousedown = e => e.preventDefault();
+  }
+
+  /** Кнопка «пробел»: вставить пробел на место курсора. */
+  function addSpace() {
+    const input = root.querySelector('.num-input:not([disabled])');
+    if (!input) return;
+    input.setRangeText(' ', input.selectionStart, input.selectionEnd, 'end');
+    ui.input = input.value;
+    input.focus();
+  }
+
+  /** Почему ввод — ещё не ответ; '' — можно проверять. Такая проверка попытку не тратит. */
+  function inputProblem(q) {
+    if (q.type === 'number' && parseNumber(ui.input) === null) return 'Здесь нужно ввести число';
+    if (q.type === 'numbers' && (parseNumbers(ui.input)?.length ?? 0) < 2) return 'Впиши несколько чисел через пробел';
+    return '';
   }
 
   function select(i) {
@@ -125,12 +148,13 @@ export function lessonScreen(root, { session }) {
   function check() {
     if (ui.fb || !hasAnswer()) return;
     const q = session.view;
-    if (q.type === 'number' && parseNumber(ui.input) === null) {
+    const problem = inputProblem(q);
+    if (problem) {
       const input = root.querySelector('.num-input');
       input.classList.remove('shake');
       void input.offsetWidth; // перезапуск анимации
       input.classList.add('shake');
-      toast('Здесь нужно ввести число');
+      toast(problem);
       return;
     }
     const r = session.answer(q.type === 'choice' ? ui.options[ui.selected] : ui.input);
@@ -161,6 +185,7 @@ export function lessonScreen(root, { session }) {
     if (!h) return;
     ui.hints.push(h);
     render();
+    root.querySelector('.hint:last-child').scrollIntoView({ block: 'nearest' }); // не под нижней панелью
   }
 
   function quit() {
@@ -181,6 +206,7 @@ export function lessonScreen(root, { session }) {
     if (act === 'check') check();
     else if (act === 'next') next();
     else if (act === 'hint') hint();
+    else if (act === 'space') addSpace();
     else if (act === 'quit') quit();
   };
 
@@ -205,5 +231,6 @@ export function lessonScreen(root, { session }) {
   document.addEventListener('keydown', onKey);
 
   render();
+  window.scrollTo(0, 0); // фокус в поле прокручивает страницу: условие читают с начала
   return () => document.removeEventListener('keydown', onKey);
 }

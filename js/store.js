@@ -115,8 +115,9 @@ export const todayXp = () => state.days[todayStr()]?.xp ?? 0;
 export const level = () => Math.floor(state.xp / 100) + 1;
 export const isDone = id => !!state.lessons[id];
 
+/** Открыт ли урок. Пройденный открыт всегда: новый урок, вставленный перед ним, его не запирает. */
 export function isUnlocked(id, order) {
-  if (state.settings.unlockAll) return true;
+  if (state.settings.unlockAll || isDone(id)) return true;
   const i = order.indexOf(id);
   return i <= 0 || isDone(order[i - 1]);
 }

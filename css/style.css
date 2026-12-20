@@ -1084,6 +1084,8 @@ p {
   font-weight: 800;
   text-align: center;
   font-variant-numeric: tabular-nums;
+  /* Фокус прокручивает поле к краю экрана, а внизу — прилипшая панель с кнопками: поле встаёт над ней. */
+  scroll-margin-bottom: 130px;
 }
 .num-input::placeholder {
   font-size: 20px;
@@ -1109,6 +1111,39 @@ p {
   -webkit-text-fill-color: var(--bad-d);
   opacity: 1;
 }
+/* Ответ из нескольких чисел: поле и кнопка «пробел» в одну строку. */
+.num-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.num-row .num-input {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 10px;
+  font-size: 24px;
+  word-spacing: 0.35em; /* «89 67» не должно читаться как 8967 */
+}
+.num-row .num-input::placeholder {
+  word-spacing: normal;
+  font-size: 16px;
+}
+.num-row .btn {
+  flex: none;
+  padding-inline: 14px;
+}
+.written-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--brand-l);
+  color: var(--brand-d);
+  font-weight: 700;
+  line-height: 1.4;
+}
 .shake {
   animation: shake 0.35s;
 }
@@ -1125,6 +1160,7 @@ p {
   border: 2px solid #ffe2a3;
   font-size: 16px;
   animation: rise 0.25s;
+  scroll-margin-bottom: 130px;
 }
 
 .lesson-foot {

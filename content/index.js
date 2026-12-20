@@ -134,6 +134,9 @@ export const trackById = id => (Object.hasOwn(tracks, id) ? tracks[id] : tracks.
 /** Подходит ли задача или генератор уроку: по уровню и, если у урока есть список only, по списку. */
 export const fitsLesson = (lesson, x) => lesson.levels.includes(x.level) && (!lesson.only || lesson.only.includes(x.id));
 
+/** В испытании ошибка проливает каплю воды, поэтому туда не идут длинные задачи: «по шагам» и письменные. */
+export const notForBoss = t => t.type === 'steps' || !!t.written;
+
 /** Сгенерированная задача однозначно задаётся генератором и числом seed —
  *  это позволяет вернуть ту же самую задачу в «работе над ошибками». */
 export function makeGenerated(genId, seed) {
@@ -160,8 +163,7 @@ export function resolve(key) {
 export function pickTasks(lesson, taskStats = {}, rnd = Math.random) {
   const topic = topics[lesson.topic];
   const fits = x => fitsLesson(lesson, x);
-  // В испытании ошибка проливает каплю воды, поэтому длинные задачи «по шагам» туда не берём.
-  const statics = topic.tasks.filter(t => fits(t) && !(lesson.boss && t.type === 'steps'));
+  const statics = topic.tasks.filter(t => fits(t) && !(lesson.boss && notForBoss(t)));
   const gens = shuffle(topic.generators.filter(fits), rnd);
   const stat = t => taskStats[t.id] ?? { seen: 0, ok: 0 };
   const ranked = shuffle(statics, rnd).sort((a, b) => stat(a).ok - stat(b).ok || stat(a).seen - stat(b).seen);
