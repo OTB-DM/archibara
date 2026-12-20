@@ -1,6 +1,6 @@
 // Главный экран: дорожка уроков к кадке Архимеда — испытанию в конце раздела.
 
-import { state, save, currentStreak, practicedToday, todayXp, isDone, isUnlocked } from '../store.js';
+import { state, save, currentStreak, practicedToday, todayXp, isDone, isUnlocked, COINS } from '../store.js';
 import { startLesson, startReview, dueCount, currentTrack, BOSS_HEARTS } from '../flow.js';
 import { go } from '../nav.js';
 import { topbar, tabbar, openSheet, stars, drops, shade, MASCOT, MASCOT_HEAD } from '../ui.js';
@@ -109,6 +109,7 @@ function helloHtml() {
   if (xp >= goal) msg = 'Цель на сегодня выполнена. Ты молодец! 🎉';
   else if (!practicedToday() && streak > 0)
     msg = `Серия — ${streak} ${plural(streak, 'день', 'дня', 'дней')} подряд. Пройди урок, чтобы она не сгорела!`;
+  else if (xp === 0 && practicedToday()) msg = 'Отличная тренировка! А к цели дня ведут новые задачи.';
   else if (xp > 0) msg = `До цели осталось ${goal - xp} XP. Ещё немного!`;
   else msg = 'Готов размяться? Один урок — и день прошёл не зря.';
   return `
@@ -124,6 +125,13 @@ function helloHtml() {
     </section>`;
 }
 
+/** Что даст повтор пройденного. У испытания звёзд на экране нет, поэтому о них здесь не говорим. */
+function againText(l, rec) {
+  if (rec.stars === 3) return `${l.boss ? 'Уже пройдено без ошибок' : 'Здесь уже три звезды'}: повтор — для тренировки, монеты и дневная цель — за новое.`;
+  const n = l.boss ? COINS.bossStars : COINS.threeStars;
+  return `Пройдёшь без ошибок — ещё ${n} ${plural(n, 'монета', 'монеты', 'монет')}.`;
+}
+
 function openLesson(track, l) {
   const u = track.units.find(x => x.id === l.unit);
   if (!isUnlocked(l.id, track.order)) {
@@ -134,12 +142,13 @@ function openLesson(track, l) {
   const rec = state.lessons[l.id];
   const about = l.boss
     ? `${l.size} ${plural(l.size, 'задача', 'задачи', 'задач')} посложнее. У Архибары ${BOSS_HEARTS} ${plural(BOSS_HEARTS, 'капля', 'капли', 'капель')} воды ${drops(BOSS_HEARTS)}. Каждая ошибка — одна капля проливается. Сбереги хотя бы одну!`
-    : `${l.size} ${plural(l.size, 'задача', 'задачи', 'задач')}. Ошибаться можно: задача вернётся в конце урока.`;
+    : `${l.size} ${plural(l.size, 'задача', 'задачи', 'задач')}. Ошибаться можно: почти везде есть вторая попытка.`;
   const sheet = openSheet(`
     <div class="sheet-kicker" style="color:${u.color}">Раздел ${u.no} · ${l.boss ? 'Испытание' : `Урок ${l.no}`}</div>
     <h3>${esc(l.boss ? `Испытание: ${u.title}` : l.title)}</h3>
     <p class="muted">${about}</p>
     ${rec && !l.boss ? `<div class="sheet-stars">${stars(rec.stars)}</div>` : ''}
+    ${rec ? `<p class="muted small">${againText(l, rec)}</p>` : ''}
     <div class="sheet-actions">
       <button class="btn ghost" data-open-theory>📖 Теория</button>
       <button class="btn" data-start style="--btn:${u.color}; --btn-d:${shade(u.color)}">${rec ? 'Пройти ещё раз' : 'Начать'}</button>

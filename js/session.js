@@ -5,9 +5,12 @@
 export const XP = {
   first: 10, // верно с первой попытки
   hinted: 6, // верно, но с подсказкой
-  retry: 3, // верно со второй попытки (задача вернулась в конец урока)
+  second: 5, // верно со второй попытки (подсказка после ошибки очков уже не отнимает)
+  third: 3, // верно с третьей попытки
   step: 3, // верный шаг в задаче «по шагам»
   stepHinted: 2,
+  stepSecond: 2,
+  stepThird: 1,
   lessonBonus: 10,
   bossBonus: 30,
   perfectBonus: 5,
@@ -33,6 +36,19 @@ export function parseNumbers(raw) {
 }
 
 const sorted = list => [...list].sort((a, b) => a - b);
+
+/** Сколько попыток даётся на вопрос. У выбора — меньше, чем вариантов: иначе последняя попытка сама выдаёт ответ. */
+export const triesFor = q => (q.type === 'choice' ? Math.max(1, Math.min(3, q.options.length - 1)) : 3);
+
+/** Ответ в одном виде, чтобы узнать повтор: «7» и « 07 » — один и тот же. */
+function plain(q, value) {
+  if (q.type === 'number') return String(parseNumber(value));
+  if (q.type === 'numbers') {
+    const got = parseNumbers(value);
+    return String(got && q.anyOrder ? sorted(got) : got);
+  }
+  return String(value);
+}
 
 /** Правильный ответ так, как его показывают ученику. */
 export const answerText = q => (q.type === 'numbers' ? q.answer.join(' ') : String(q.answer));
@@ -60,7 +76,7 @@ export class Session {
     this.kind = kind;
     this.lessonId = lessonId;
     this.title = title;
-    this.queue = items.map(it => ({ ...it, attempts: 0, step: 0, hintIdx: 0, stepFail: false }));
+    this.queue = items.map(it => ({ ...it, tried: [], step: 0, hintIdx: 0, stepFail: false }));
     this.total = this.queue.length;
     this.done = 0;
     this.hearts = hearts;
@@ -68,6 +84,7 @@ export class Session {
     this.xp = 0;
     this.mistakes = 0; // задач, не решённых с первого раза
     this.firstTryOk = 0;
+    this.solved = 0; // задач, решённых с любой попытки (у задачи «по шагам» — все шаги)
     this.combo = 0;
     this.maxCombo = 0;
     this.startedAt = Date.now();
@@ -108,31 +125,37 @@ export class Session {
     return hints[it.hintIdx++];
   }
 
+  /** Такой ответ на этот вопрос уже был и не подошёл. */
+  wasTried(value) {
+    return !!this.item && this.item.tried.includes(plain(this.view, value));
+  }
+
   /**
-   * Принять ответ. Возвращает всё, что нужно интерфейсу для обратной связи.
+   * Принять ответ. Возвращает всё, что нужно интерфейсу для обратной связи; повтор неверного ответа — null.
+   * `retry` — неверно, но попытки остались (`left`): вопрос тот же, ответ и разбор не раскрываются, next() не нужен.
    * `record` заполнен, только когда результат надо записать в статистику
    * (первая попытка задачи; для задач по шагам — после последнего шага).
    */
   answer(value) {
-    if (this.state !== 'active' || this.pending) return null;
+    if (this.state !== 'active' || this.pending || this.wasTried(value)) return null;
     const it = this.item;
     const q = this.view;
     const ok = isCorrect(q, value);
     const isSteps = it.task.type === 'steps';
-    const first = it.attempts === 0;
+    const tryNo = it.tried.length; // 0 — первая попытка
+    const first = tryNo === 0;
     const hinted = it.hintIdx > 0;
     let gained = 0;
     let record = null;
-    let requeue = false;
-    let finishItem = true;
     let lostHeart = false;
 
     if (ok) {
       this.combo++;
       this.maxCombo = Math.max(this.maxCombo, this.combo);
-      if (isSteps) gained = hinted ? XP.stepHinted : XP.step;
-      else gained = !first ? XP.retry : hinted ? XP.hinted : XP.first;
+      if (isSteps) gained = first ? (hinted ? XP.stepHinted : XP.step) : tryNo === 1 ? XP.stepSecond : XP.stepThird;
+      else gained = first ? (hinted ? XP.hinted : XP.first) : tryNo === 1 ? XP.second : XP.third;
     } else {
+      it.tried.push(plain(q, value));
       this.combo = 0;
       if (this.hearts !== null) {
         this.hearts = Math.max(0, this.hearts - 1);
@@ -140,59 +163,59 @@ export class Session {
       }
     }
 
+    // В испытании попытка одна: там ошибку считают капли.
+    const left = ok || this.hearts !== null ? 0 : triesFor(q) - it.tried.length;
+    const retry = left > 0;
+    const finishItem = !retry && (!isSteps || it.step === it.task.steps.length - 1);
+
     if (isSteps) {
       if (!ok) it.stepFail = true;
-      const last = it.step === it.task.steps.length - 1;
-      finishItem = last;
-      if (last) {
+      if (!ok && !retry) it.unsolved = true;
+      if (finishItem) {
+        if (!it.unsolved) this.solved++;
         record = { key: it.key, topic: it.topic, ok: !it.stepFail };
         if (it.stepFail) this.mistakes++;
         else this.firstTryOk++;
       }
     } else {
+      if (ok) this.solved++;
       if (first) {
         record = { key: it.key, topic: it.topic, ok };
         if (ok) this.firstTryOk++;
         else this.mistakes++;
       }
-      // Без жизней ошибка не наказывается: задача один раз возвращается в конец урока.
-      requeue = !ok && this.hearts === null && first;
-      finishItem = !requeue;
     }
 
     this.xp += gained;
-    this.pending = { advanceStep: isSteps && !finishItem, requeue };
+    if (!retry) this.pending = { advanceStep: !finishItem };
     return {
       ok,
       gained,
       record,
-      requeue,
+      retry,
+      left,
       lostHeart,
       combo: this.combo,
-      correct: answerText(q),
-      solution: q.solution ?? '',
+      correct: retry ? null : answerText(q),
+      solution: retry ? '' : q.solution ?? '',
       // общий вывод задачи «по шагам» показываем после последнего шага
       outro: isSteps && finishItem ? it.task.solution ?? '' : '',
     };
   }
 
-  /** Перейти дальше после показа обратной связи. Возвращает состояние занятия. */
+  /** Перейти дальше после показа разбора. Пока попытки остались, ничего не делает. Возвращает состояние занятия. */
   next() {
     const p = this.pending;
     if (!p) return this.state;
     this.pending = null;
     const it = this.queue[0];
     it.hintIdx = 0;
+    it.tried = [];
     if (p.advanceStep) {
       it.step++;
     } else {
       this.queue.shift();
-      if (p.requeue) {
-        it.attempts++;
-        this.queue.push(it);
-      } else {
-        this.done++;
-      }
+      this.done++;
     }
     if (this.hearts === 0) this.state = 'failed';
     else if (!this.queue.length) this.state = 'finished';
@@ -214,6 +237,7 @@ export class Session {
       xp: this.xp + bonus,
       bonus,
       mistakes: this.mistakes,
+      solved: this.solved,
       total: this.total,
       accuracy: this.total ? Math.round((100 * this.firstTryOk) / this.total) : 0,
       maxCombo: this.maxCombo,

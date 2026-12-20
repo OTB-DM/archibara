@@ -23,7 +23,8 @@ const fresh = () => ({
   xp: 0,
   coins: 0,
   dailyGoal: 50,
-  days: {}, // '2026-12-06': { xp, lessons, paperXp? } — paperXp: очки за отметки родителя, в дневную цель не входят
+  days: {}, // '2026-12-06': { xp, lessons, paperXp?, review? } — paperXp: очки за отметки родителя, в дневную цель не входят;
+  // review: монеты за «работу над ошибками» в этот день уже получены
   streak: { count: 0, best: 0, last: null },
   lessons: {}, // lessonId: { stars, runs }
   tasks: {}, // taskId: { seen, ok } — чтобы в уроках сначала давать нерешённое
@@ -176,8 +177,10 @@ function checkAchievements(ctx) {
 // После последнего интервала задача считается усвоенной и уходит из очереди.
 const REVIEW_STEPS = [1, 3];
 
+/** Записать ответ. Возвращает, сколько монет он принёс: монету даёт задача, которая ушла из очереди насовсем. */
 export function recordAnswer({ key, topic, ok, review = false }) {
   const s = state;
+  let coins = 0;
   const today = todayStr();
   s.stats.answers++;
   if (ok) s.stats.correct++;
@@ -196,42 +199,53 @@ export function recordAnswer({ key, topic, ok, review = false }) {
     s.review[key] = { box: 0, due: today, topic };
   } else if (item && review) {
     s.stats.fixed++;
-    if (item.box >= REVIEW_STEPS.length) delete s.review[key];
-    else {
+    if (item.box >= REVIEW_STEPS.length) {
+      delete s.review[key];
+      coins = COINS.mastered;
+      s.coins += coins;
+    } else {
       item.due = addDays(today, REVIEW_STEPS[item.box]);
       item.box++;
     }
   }
   save();
+  return coins;
 }
 
-export const COINS = { lesson: 5, threeStars: 3, boss: 20, review: 3, dailyGoal: 10, achievement: 10 };
+// Монеты — только за новое: каждая награда за урок и испытание приходит один раз, иначе их собирают повторами.
+export const COINS = { lesson: 5, threeStars: 3, boss: 20, bossStars: 10, review: 3, mastered: 1, dailyGoal: 10, achievement: 10 };
 
 // Подсказка цен для родителя (экран «Награды и цены»): строка на каждый ключ COINS — новый ключ без строки
 // не проходит npm run check. Число берётся только из c, в подписях цифр нет: подсказка не разойдётся
 // с начислением в finishLesson.
 export const COIN_HINT = {
-  lesson: c => ({ label: 'Урок', coins: c.lesson, note: 'за каждое прохождение — урок можно проходить снова' }),
-  threeStars: c => ({ label: 'Три звезды', coins: c.threeStars, note: 'ещё — к уроку или испытанию без ошибок' }),
-  boss: c => ({ label: 'Испытание раздела', coins: c.boss, note: 'вместо монет за урок' }),
-  review: c => ({ label: 'Работа над ошибками', coins: c.review, note: 'за пройденное повторение' }),
+  lesson: c => ({ label: 'Урок', coins: c.lesson, note: 'за первое прохождение; повторы — без монет' }),
+  threeStars: c => ({ label: 'Три звезды', coins: c.threeStars, note: 'ещё — когда урок впервые пройден без ошибок' }),
+  boss: c => ({ label: 'Испытание раздела', coins: c.boss, note: 'за первое прохождение' }),
+  bossStars: c => ({ label: 'Испытание без ошибок', coins: c.bossStars, note: 'ещё — когда так вышло впервые' }),
+  review: c => ({ label: 'Работа над ошибками', coins: c.review, note: 'раз в день, если решена хоть одна задача' }),
+  mastered: c => ({ label: 'Задача усвоена', coins: c.mastered, note: 'решена в повторениях трижды и ушла из них' }),
   dailyGoal: c => ({ label: 'Дневная цель', coins: c.dailyGoal, note: 'раз в день, когда набраны очки цели' }),
   achievement: c => ({ label: 'Достижение', coins: c.achievement, note: 'за каждое новое' }),
 };
 
-/** Обычный день занятий: дневная цель и два урока. Подсказка считает цену награды в таких днях. */
+/** Обычный день занятий: дневная цель и два новых урока. Подсказка считает цену награды в таких днях. */
 export const typicalDay = (c = COINS) => c.dailyGoal + 2 * c.lesson;
 
-/** Подвести итог занятия: очки, монеты, серия, достижения. */
+/** Подвести итог занятия: очки, монеты, серия, достижения.
+ *  Повтор того, что уже пройдено на три звезды (`practice`), — тренировка: очки идут в общий счёт,
+ *  но дневную цель не двигают; монет за него нет. */
 export function finishLesson(sum, ctx = {}) {
   const today = todayStr();
   const goalBefore = todayXp() >= state.dailyGoal;
   const streakBefore = currentStreak();
   let coins = 0;
+  const before = sum.kind === 'lesson' || sum.kind === 'boss' ? state.lessons[sum.lessonId] : undefined;
+  const practice = before?.stars === 3;
 
   state.xp += sum.xp;
   const day = (state.days[today] ??= { xp: 0, lessons: 0 });
-  day.xp += sum.xp;
+  if (!practice) day.xp += sum.xp;
 
   // Серия считается за любое доведённое до конца занятие, даже за проваленное испытание:
   // важно, что ребёнок сегодня занимался.
@@ -244,13 +258,17 @@ export function finishLesson(sum, ctx = {}) {
   if (sum.passed) {
     day.lessons++;
     if (sum.kind === 'review') {
-      coins += COINS.review;
+      if (sum.solved && !day.review) {
+        coins += COINS.review;
+        day.review = true;
+      }
     } else {
       const rec = (state.lessons[sum.lessonId] ??= { stars: 0, runs: 0 });
       rec.runs++;
       rec.stars = Math.max(rec.stars, sum.stars);
-      coins += sum.kind === 'boss' ? COINS.boss : COINS.lesson;
-      if (sum.stars === 3) coins += COINS.threeStars;
+      const boss = sum.kind === 'boss';
+      if (rec.runs === 1) coins += boss ? COINS.boss : COINS.lesson;
+      if (sum.stars === 3 && !practice) coins += boss ? COINS.bossStars : COINS.threeStars;
       if (sum.mistakes === 0) state.stats.perfect++;
       if (sum.kind === 'boss') state.stats.bosses++;
     }
@@ -265,7 +283,7 @@ export function finishLesson(sum, ctx = {}) {
   save();
 
   const streak = currentStreak();
-  return { coins, goalReached, newAchievements, streak, streakGrew: streak > streakBefore };
+  return { coins, practice, goalReached, newAchievements, streak, streakGrew: streak > streakBefore };
 }
 
 // ---------- письменные задачи ----------

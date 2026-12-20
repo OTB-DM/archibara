@@ -81,7 +81,7 @@ export function rewardsScreen(root, { pin } = {}) {
           </div>`,
           )
           .join('')}
-        <p class="hint-day" data-day="${day}">Обычный день занятий — около ${COIN} ${day} ${coinsWord(day)}: дневная цель и два урока. Цену награды удобно считать в таких днях.</p>
+        <p class="hint-day" data-day="${day}">Обычный день занятий — около ${COIN} ${day} ${coinsWord(day)}: дневная цель и два новых урока. Цену награды удобно считать в таких днях; когда новых уроков нет, монет меньше.</p>
       </section>
     </main>`;
 

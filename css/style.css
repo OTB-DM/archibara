@@ -1069,6 +1069,19 @@ p {
   opacity: 0.5;
 }
 
+.opt.tried .key {
+  color: var(--bad-d);
+}
+.retry-note {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--bad-l);
+  color: var(--bad-d);
+  font-weight: 700;
+  line-height: 1.4;
+  scroll-margin-top: 80px;
+}
 .num-input,
 .text-input {
   width: 100%;

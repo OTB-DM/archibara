@@ -13,7 +13,9 @@ export function resultScreen(root, { summary: s, reward: r }) {
     : s.kind === 'boss'
       ? 'Испытание пройдено!'
       : s.kind === 'review'
-        ? 'Ошибки исправлены!'
+        ? s.solved
+          ? 'Ошибки разобраны!'
+          : 'Пока не вышло'
         : s.stars === 3
           ? 'Идеально!'
           : 'Урок пройден!';
@@ -28,6 +30,7 @@ export function resultScreen(root, { summary: s, reward: r }) {
   if (r.coins) perks.push(`<div class="perk">${COIN} <b>+${r.coins}</b> ${plural(r.coins, 'монета', 'монеты', 'монет')}</div>`);
   if (r.streakGrew) perks.push(`<div class="perk">🔥 Серия: <b>${r.streak}</b> ${plural(r.streak, 'день', 'дня', 'дней')} подряд</div>`);
   if (r.goalReached) perks.push('<div class="perk">🎯 Дневная цель выполнена!</div>');
+  if (r.practice) perks.push(`<div class="perk">🔁 ${s.kind === 'boss' ? 'Испытание уже было пройдено без ошибок' : 'Здесь уже были три звезды'}: монеты и дневная цель — за новое</div>`);
   for (const a of r.newAchievements)
     perks.push(`<div class="perk ach">${a.icon} Достижение: <b>${a.title}</b></div>`);
 
@@ -71,6 +74,7 @@ export function resultScreen(root, { summary: s, reward: r }) {
   document.addEventListener('keydown', onKey);
 
   if (failed) sfx('fail');
+  else if (s.kind === 'review' && !s.solved) sfx('tap');
   else {
     sfx('win');
     confetti();

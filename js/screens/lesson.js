@@ -17,6 +17,7 @@ const anyOf = arr => arr[Math.floor(Math.random() * arr.length)];
 
 export function lessonScreen(root, { session }) {
   let ui = freshUi();
+  let extraCoins = 0; // монеты за задачи, которые ушли из «работы над ошибками»: они уже начислены
 
   function freshUi() {
     const q = session.view;
@@ -26,6 +27,7 @@ export function lessonScreen(root, { session }) {
       input: '',
       hints: [],
       fb: null, // результат проверки; пока его нет — ждём ответа
+      left: 0, // сколько попыток осталось после ошибки; 0 — ошибок на этом вопросе не было
     };
   }
 
@@ -52,13 +54,14 @@ export function lessonScreen(root, { session }) {
     if (q.type === 'choice') {
       return `<div class="options">${ui.options
         .map((o, i) => {
-          let cls = i === ui.selected ? 'sel' : '';
+          const tried = session.wasTried(o);
+          let cls = i === ui.selected ? 'sel' : tried ? 'dim tried' : '';
           if (locked) cls = o === q.answer ? 'right' : i === ui.selected ? 'wrong' : 'dim';
-          return `<button class="opt ${cls}" data-opt="${i}" ${locked ? 'disabled' : ''}><span class="key">${i + 1}</span><span>${o}</span></button>`;
+          return `<button class="opt ${cls}" data-opt="${i}" ${locked || tried ? 'disabled' : ''}><span class="key">${tried && !locked ? '✗' : i + 1}</span><span>${o}</span></button>`;
         })
         .join('')}</div>`;
     }
-    const mark = locked ? (ui.fb.ok ? 'right' : 'wrong') : '';
+    const mark = locked ? (ui.fb.ok ? 'right' : 'wrong') : ui.left && session.wasTried(ui.input) ? 'wrong' : '';
     const many = q.type === 'numbers';
     const field = `<input class="num-input ${mark}" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false"
               placeholder="${many ? 'Числа через пробел' : 'Твой ответ'}" value="${esc(ui.input)}" ${locked ? 'disabled' : ''} />`;
@@ -85,7 +88,7 @@ export function lessonScreen(root, { session }) {
           ${fb.solution ? `<div class="fb-text">${fb.solution}</div>` : ''}
           ${fb.outro ? `<div class="fb-text fb-outro">🎓 ${fb.outro}</div>` : ''}
           ${fb.lostHeart ? `<div class="fb-note">${spilledText(session.hearts)}</div>` : ''}
-          ${fb.requeue ? '<div class="fb-note">Эта задача ещё вернётся в конце урока.</div>' : ''}
+          ${!fb.ok && !fb.lostHeart ? '<div class="fb-note">Задача придёт ещё раз в «Работе над ошибками».</div>' : ''}
         </div>
         <button class="btn ${fb.ok ? 'ok' : 'bad'}" data-act="next">Дальше</button>
       </footer>`;
@@ -107,6 +110,7 @@ export function lessonScreen(root, { session }) {
           <div class="bubble">${q.q}</div>
         </div>
         ${session.item.task.written ? '<p class="written-note"><span aria-hidden="true">✍️</span><span>Реши письменно, с обоснованием: сначала на листе, потом впиши ответ.</span></p>' : ''}
+        ${ui.left && !ui.fb ? `<p class="retry-note" role="alert">Не сошлось. Проверь решение — ${plural(ui.left, 'осталась', 'остались', 'осталось')} ${ui.left} ${plural(ui.left, 'попытка', 'попытки', 'попыток')}.</p>` : ''}
         ${answerHtml(q)}
         <div class="hints">${ui.hints.map(h => `<div class="hint">💡 ${h}</div>`).join('')}</div>
       </main>
@@ -114,11 +118,12 @@ export function lessonScreen(root, { session }) {
     const input = root.querySelector('.num-input:not([disabled])');
     if (input) {
       input.focus();
-      input.setSelectionRange(input.value.length, input.value.length);
+      // Неверное число выделено: новая цифра его заменит. Несколько чисел не выделяем — «пробел» стёр бы всё.
+      const replace = q.type === 'number' && session.wasTried(ui.input);
+      input.setSelectionRange(replace ? 0 : input.value.length, input.value.length);
+      // mousedown отменяется, чтобы поле не теряло фокус: иначе на телефоне закроется клавиатура.
+      root.querySelectorAll('[data-act="space"], [data-act="check"], [data-act="hint"]').forEach(b => (b.onmousedown = e => e.preventDefault()));
     }
-    // mousedown отменяется, чтобы поле не теряло фокус: иначе на телефоне закроется клавиатура.
-    const space = root.querySelector('[data-act="space"]:not([disabled])');
-    if (space) space.onmousedown = e => e.preventDefault();
   }
 
   /** Кнопка «пробел»: вставить пробел на место курсора. */
@@ -134,11 +139,12 @@ export function lessonScreen(root, { session }) {
   function inputProblem(q) {
     if (q.type === 'number' && parseNumber(ui.input) === null) return 'Здесь нужно ввести число';
     if (q.type === 'numbers' && (parseNumbers(ui.input)?.length ?? 0) < 2) return 'Впиши несколько чисел через пробел';
+    if (q.type !== 'choice' && session.wasTried(ui.input)) return 'Такой ответ уже был — он не подошёл';
     return '';
   }
 
   function select(i) {
-    if (ui.fb || i >= ui.options.length) return;
+    if (ui.fb || i >= ui.options.length || session.wasTried(ui.options[i])) return;
     ui.selected = i;
     root.querySelectorAll('.opt').forEach((b, j) => b.classList.toggle('sel', j === i));
     root.querySelector('[data-act="check"]').disabled = false;
@@ -158,9 +164,20 @@ export function lessonScreen(root, { session }) {
       return;
     }
     const r = session.answer(q.type === 'choice' ? ui.options[ui.selected] : ui.input);
-    if (r.record) recordAnswer({ ...r.record, review: session.kind === 'review' });
-    ui.fb = { ...r, title: anyOf(r.ok ? PRAISE : COMFORT) };
+    if (r.record) {
+      const coins = recordAnswer({ ...r.record, review: session.kind === 'review' });
+      extraCoins += coins;
+      if (coins) toast(`Задача усвоена! +${coins} ${plural(coins, 'монета', 'монеты', 'монет')}`);
+    }
     sfx(r.ok ? 'ok' : 'bad');
+    if (r.retry) {
+      ui.left = r.left;
+      ui.selected = null;
+      render();
+      root.querySelector('.retry-note').scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    ui.fb = { ...r, title: anyOf(r.ok ? PRAISE : COMFORT) };
     if (r.ok && COMBO_MARKS.includes(r.combo)) toast(`🔥 ${r.combo} подряд!`);
     render();
     root.querySelector('.lesson-foot').scrollIntoView({ block: 'end', behavior: 'smooth' });
@@ -172,7 +189,7 @@ export function lessonScreen(root, { session }) {
       const summary = session.summary();
       // «Весь курс» считается по урокам полного курса, какая бы линия ни была выбрана
       const reward = finishLesson(summary, { courseIds: lessonOrder });
-      go('result', { summary, reward });
+      go('result', { summary, reward: { ...reward, coins: reward.coins + extraCoins } });
       return;
     }
     ui = freshUi();
@@ -213,6 +230,7 @@ export function lessonScreen(root, { session }) {
   root.oninput = e => {
     if (!e.target.matches('.num-input')) return;
     ui.input = e.target.value;
+    e.target.classList.remove('wrong');
     root.querySelector('[data-act="check"]').disabled = !hasAnswer();
   };
 
