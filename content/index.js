@@ -12,6 +12,9 @@ import motion from './topics/motion.js';
 import patterns from './topics/patterns.js';
 import sets from './topics/sets.js';
 import g2Knights from './grade2/knights.js';
+import g2Counting from './grade2/counting.js';
+import g2Pigeonhole from './grade2/pigeonhole.js';
+import g2Parity from './grade2/parity.js';
 import clsParity from './class/parity.js';
 import clsPigeonhole from './class/pigeonhole.js';
 import clsKnights from './class/knights.js';
@@ -38,7 +41,7 @@ const OWN = { parity, pigeonhole, knights, counting, numbers, motion, patterns, 
 
 // Свои задачи линии 2 класса (content/grade2/<тема>.js) — в обоих изданиях. Урок без списка only их не берёт,
 // поэтому полный курс от них не меняется (ADR «Линия 2 класса…», поправка 20.12.2026).
-export const GRADE2_OWN = { knights: g2Knights };
+export const GRADE2_OWN = { knights: g2Knights, counting: g2Counting, pigeonhole: g2Pigeonhole, parity: g2Parity };
 const lineOnly = new Set(Object.values(GRADE2_OWN).flatMap(m => [...m.tasks, ...m.generators]).map(x => x.id));
 
 /** Тема со своими задачами линии и задачами для класса — новым объектом; без них — та же тема. */
