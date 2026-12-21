@@ -17,6 +17,7 @@ import g2Pigeonhole from './grade2/pigeonhole.js';
 import g2Parity from './grade2/parity.js';
 import g2Equalize from './grade2/equalize.js';
 import g2Cells from './grade2/cells.js';
+import g2Tricks from './grade2/tricks.js';
 import clsParity from './class/parity.js';
 import clsPigeonhole from './class/pigeonhole.js';
 import clsKnights from './class/knights.js';
@@ -27,6 +28,7 @@ import clsPatterns from './class/patterns.js';
 import clsSets from './class/sets.js';
 import clsEqualize from './class/equalize.js';
 import clsCells from './class/cells.js';
+import clsTricks from './class/tricks.js';
 
 // Задачи только для версии для класса (content/class/<тема>.js). В проекте модули пустые, и всё ниже
 // ничего не меняет: темы — те же объекты, белые списки и уроки — прежние. В сборке для класса модули
@@ -42,12 +44,13 @@ const CLASS = {
   sets: clsSets,
   equalize: clsEqualize,
   cells: clsCells,
+  tricks: clsTricks,
 };
 const OWN = { parity, pigeonhole, knights, counting, numbers, motion, patterns, sets };
 
 // Свои задачи линии 2 класса (content/grade2/<тема>.js) — в обоих изданиях. Урок без списка only их не берёт,
-// поэтому полный курс от них не меняется (ADR «Линия 2 класса…», поправка 20.12.2026).
-export const GRADE2_OWN = { knights: g2Knights, counting: g2Counting, pigeonhole: g2Pigeonhole, parity: g2Parity, equalize: g2Equalize, cells: g2Cells };
+// поэтому прежние уроки от них не меняются (ADR «Линия 2 класса…», поправка 20.12.2026).
+export const GRADE2_OWN = { knights: g2Knights, counting: g2Counting, pigeonhole: g2Pigeonhole, parity: g2Parity, equalize: g2Equalize, cells: g2Cells, tricks: g2Tricks };
 const lineOnly = new Set(Object.values(GRADE2_OWN).flatMap(m => [...m.tasks, ...m.generators]).map(x => x.id));
 
 /** Тема со своими задачами линии и задачами для класса — новым объектом; без них — та же тема. */
@@ -55,7 +58,7 @@ const withExtra = (name, t) => {
   const extra = [GRADE2_OWN[name], CLASS[name]].filter(m => m && (m.tasks.length || m.generators.length));
   return extra.length ? { ...t, tasks: [t, ...extra].flatMap(m => m.tasks), generators: [t, ...extra].flatMap(m => m.generators) } : t;
 };
-// Темы линии: в полном курсе их нет, вся тема — модуль content/grade2/<тема>.js с теорией (вторая поправка 20.12.2026).
+// Темы линии: в content/topics/ их нет, вся тема — модуль content/grade2/<тема>.js с теорией (вторая поправка 20.12.2026).
 const LINE_TOPICS = Object.entries(GRADE2_OWN)
   .filter(([name]) => !OWN[name])
   .map(([name, m]) => [name, { theory: m.theory, tasks: [], generators: [] }]);
@@ -70,16 +73,17 @@ for (const [name, c] of Object.entries(CLASS)) {
 
 // Уроки для класса: по разделу (`unit`), перед уроком `before`; без `before` — перед испытанием раздела.
 // Куда урок попадает, решает раздел:
-//   - раздел курса (`numbers`) — в полном курсе; в линии 2 класса — если линия берёт раздел целиком;
-//   - раздел курса, из которого линия берёт поимённые уроки (`knights`), — только в полном курсе;
-//   - свой раздел линии (`counting-2kl`) — только в линии.
-// Неизвестный раздел, урок `before` не из раздела, раздел другой темы — ошибка при загрузке: иначе урок
-// молча пропал бы или встал не туда.
+//   - раздел курса, взятый линией целиком (`numbers`), и свой раздел линии (`counting-2kl`) — урок встаёт в него;
+//   - раздел, из которого линия берёт поимённые уроки (`knights`), урок получить не может.
+// Такой раздел, неизвестный раздел, урок `before` не из раздела, раздел другой темы — ошибка при загрузке:
+// иначе урок молча пропал бы или встал не туда.
 const CLASS_LESSONS = Object.entries(CLASS).flatMap(([topic, c]) => c.lessons.map(l => ({ ...l, topic })));
 const UNITS = new Map([...course, ...grade2.filter(e => e.id)].map(u => [u.id, u]));
+const NAMED = new Set(grade2.filter(e => e.unit && e.lessons).map(e => e.unit));
 for (const l of CLASS_LESSONS) {
   const u = UNITS.get(l.unit);
   if (!u) throw new Error(`урок для класса ${l.id}: нет раздела «${l.unit}»`);
+  if (NAMED.has(l.unit)) throw new Error(`урок для класса ${l.id}: из раздела «${l.unit}» линия берёт поимённые уроки`);
   // тема урока — тема раздела: урок модуля одной темы в разделе другой брал бы чужие задачи
   if (u.topic !== l.topic) throw new Error(`урок для класса ${l.id}: раздел «${l.unit}» другой темы`);
   if (l.before && !u.lessons.some(x => x.id === l.before)) throw new Error(`урок для класса ${l.id}: в разделе «${l.unit}» нет урока «${l.before}»`);
@@ -114,12 +118,6 @@ const build = list =>
     lessons: (named ? u.lessons : withClassLessons(u.id, u.lessons)).map((l, j) => ({ ...l, unit: u.id, topic: u.topic, no: j + 1 })),
   }));
 
-// Полный курс — в том виде и порядке, в каком он записан в course.js.
-export const units = build(course);
-export const lessons = units.flatMap(u => u.lessons);
-export const lessonOrder = lessons.map(l => l.id);
-export const unitById = id => units.find(u => u.id === id);
-
 /** Раздел линии: объект с id берётся как есть; { unit, lessons?, … } — раздел курса: целиком или с перечнем уроков.
  *  В перечне строка — урок курса, объект — урок линии. Остальные поля (title, theory, theoryId…) — вместо полей курса. */
 function lineUnit(entry) {
@@ -147,12 +145,11 @@ function line(id, title, list) {
   return { id, title, units: lineUnits, lessons: lineLessons, order: lineLessons.map(l => l.id) };
 }
 
-/** Линии — что показывает карта. «Полный курс» — те же объекты, что экспортируются выше. */
+/** Линии — что показывает карта. Пока одна; следующий класс — ещё одна строка (и выбор линии у родителя). */
 export const tracks = {
   grade2: line('grade2', '2 класс', grade2),
-  all: { id: 'all', title: 'Полный курс', units, lessons, order: lessonOrder },
 };
-/** Линия по значению настройки; неизвестное значение — линия 2 класса. */
+/** Линия по значению настройки; неизвестное значение и прежнее 'all' (полный курс, убран 22.12.2026) — линия 2 класса. */
 export const trackById = id => (Object.hasOwn(tracks, id) ? tracks[id] : tracks.grade2);
 
 /** Подходит ли задача или генератор уроку: по уровню и списку only. Без списка — всё, кроме своих задач линии. */

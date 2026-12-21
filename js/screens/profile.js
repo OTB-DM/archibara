@@ -1,7 +1,6 @@
 // Профиль: статистика, достижения, настройки и раздел для родителей.
 
-import { units, tracks } from '../../content/index.js';
-import { state, save, level, currentStreak, lastDays, isDone, ACHIEVEMENTS, resetAll, exportData, hasPin } from '../store.js';
+import { state, save, level, currentStreak, lastDays, isDone, shownAchievements, resetAll, exportData, hasPin } from '../store.js';
 import { currentTrack } from '../flow.js';
 import { go } from '../nav.js';
 import { topbar, tabbar, openSheet, confirmSheet, PROGRESS_FILE_INPUT, bindProgressFile } from '../ui.js';
@@ -28,10 +27,9 @@ export function profileScreen(root) {
   const top = Math.max(state.dailyGoal, ...days.map(d => d.xp));
   const today = todayStr();
 
-  // Точность ведётся по темам, а не по линиям: темы полного курса, затем темы, которые есть только в линии 2 класса;
-  // каждая один раз.
+  // Точность ведётся по темам: порядок и названия — как у разделов на карте, каждая тема один раз.
   const seen = new Set();
-  const topicRows = [...units, ...tracks.grade2.units]
+  const topicRows = track.units
     .filter(u => !seen.has(u.topic) && seen.add(u.topic))
     .map(u => {
       const t = state.topics[u.topic];
@@ -44,6 +42,8 @@ export function profileScreen(root) {
         </div>`;
     })
     .join('');
+
+  const achievements = shownAchievements();
 
   const switchHtml = (key, label, hint = '') => `
     <label class="switch-row">
@@ -95,9 +95,9 @@ export function profileScreen(root) {
       </section>
 
       <section class="card">
-        <h3>Достижения <span class="muted">${Object.keys(state.achievements).length}/${ACHIEVEMENTS.length}</span></h3>
+        <h3>Достижения <span class="muted">${achievements.filter(a => state.achievements[a.id]).length}/${achievements.length}</span></h3>
         <div class="ach-grid">
-          ${ACHIEVEMENTS.map(
+          ${achievements.map(
             a => `
             <div class="ach-item ${state.achievements[a.id] ? 'got' : ''}">
               <div class="ach-icon">${a.icon}</div>
@@ -116,12 +116,6 @@ export function profileScreen(root) {
       <section class="card parent">
         <h3>Для родителей</h3>
         ${switchHtml('unlockAll', 'Открыть все уроки', 'Можно проходить в любом порядке')}
-        <div class="field">
-          <span>Линия уроков</span>
-          <div class="seg track-seg">${Object.values(tracks)
-            .map(t => `<button data-track="${t.id}" class="${t.id === track.id ? 'on' : ''}">${esc(t.title)}</button>`)
-            .join('')}</div>
-        </div>
         <div class="parent-actions">
           ${FEATURES.parentRewards ? '<button class="btn ghost small" data-act="rewards">🎁 Награды и цены</button>' : ''}
           <button class="btn ghost small" data-act="export">⬇️ Сохранить прогресс в файл</button>
@@ -144,14 +138,6 @@ export function profileScreen(root) {
       save();
       return go('profile');
     }
-    // Линия уроков — своим обработчиком: общий обработчик переключателей пишет в настройку true или false.
-    const line = e.target.closest('[data-track]');
-    if (line)
-      return guarded(() => {
-        state.settings.track = line.dataset.track;
-        save();
-        go('profile');
-      });
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'rename') rename();
     else if (act === 'export') download();
@@ -195,7 +181,7 @@ export function profileScreen(root) {
   bindProgressFile(root.querySelector('#import-file'), () => go(state.name ? 'profile' : 'welcome'));
 }
 
-/** В версии для класса «Открыть все уроки», линия, сброс и загрузка файла — за PIN родителя, если он задан:
+/** В версии для класса «Открыть все уроки», сброс и загрузка файла — за PIN родителя, если он задан:
  *  от случайных нажатий ребёнка. Дома PIN закрывает письменную часть, журнал и награды, а эти настройки — сразу. */
 const locked = () => FEATURES.pinGuardsSettings && hasPin();
 function guarded(then) {

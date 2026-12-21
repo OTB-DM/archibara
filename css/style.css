@@ -1538,10 +1538,11 @@ p {
   font-weight: 700;
   font-size: 15.5px;
 }
+/* длинное название — в две строки, вторая — под текстом, а не под значком */
 .topic-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding-left: 1.6em;
+  text-indent: -1.6em;
+  line-height: 1.25;
 }
 .topic-bar {
   height: 12px;
@@ -1805,6 +1806,18 @@ p {
   min-width: 48px;
   padding: 8px 10px;
   font-size: 18px;
+}
+.rewards-offer {
+  margin: 12px 0 10px;
+  padding: 14px;
+  border: 2px dashed var(--line);
+  border-radius: var(--r);
+}
+.rewards-offer h4 {
+  margin: 0 0 4px;
+}
+.rewards-offer .rewards {
+  margin: 10px 0 12px;
 }
 .rewards-none {
   margin: 12px 0 14px;

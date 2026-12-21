@@ -33,7 +33,8 @@ const fresh = () => ({
   achievements: {}, // id: дата получения
   purchases: [],
   seenTheory: {},
-  // track — линия уроков на карте: 'grade2' (2 класс) или 'all' (полный курс); читает его только js/flow.js
+  // track — линия уроков на карте: пока одна, 'grade2' (2 класс); в старых файлах бывает 'all' (полный курс,
+  // убран 22.12.2026) — читается как 'grade2'; читает настройку только js/flow.js
   settings: { sound: true, unlockAll: false, track: 'grade2' },
   stats: { answers: 0, correct: 0, bestCombo: 0, perfect: 0, bosses: 0, fixed: 0 },
   // Письменные задачи: PIN родителя, id недель, которые он открыл, и записи по ключам карточек:
@@ -138,6 +139,7 @@ export function lastDays(n = 7) {
 
 // ---------- достижения ----------
 
+// retired — больше не выдаётся: видно только тем, кто успел получить. Новое не должно брать прежний id.
 export const ACHIEVEMENTS = [
   { id: 'first', icon: '🚀', title: 'Старт!', desc: 'Пройди первый урок', test: s => Object.keys(s.lessons).length >= 1 },
   { id: 'perfect', icon: '💎', title: 'Чистая работа', desc: 'Пройди урок без единой ошибки', test: s => s.stats.perfect >= 1 },
@@ -145,7 +147,7 @@ export const ACHIEVEMENTS = [
   { id: 'streak3', icon: '🔥', title: 'Три дня подряд', desc: 'Занимайся 3 дня подряд', test: s => s.streak.best >= 3 },
   { id: 'streak7', icon: '🌋', title: 'Неделя без пропусков', desc: 'Занимайся 7 дней подряд', test: s => s.streak.best >= 7 },
   { id: 'xp100', icon: '⭐', title: 'Первая сотня', desc: 'Набери 100 XP', test: s => s.xp >= 100 },
-  { id: 'xp500', icon: '🌟', title: 'Пятьсот!', desc: 'Набери 500 XP', test: s => s.xp >= 500 },
+  { id: 'xp500', icon: '🌟', title: 'Пятьсот!', desc: 'Набери 500 XP', retired: true },
   { id: 'xp1000', icon: '🏅', title: 'Тысячник', desc: 'Набери 1000 XP', test: s => s.xp >= 1000 },
   { id: 'boss1', icon: '🏆', title: 'Победитель', desc: 'Пройди первое испытание', test: s => s.stats.bosses >= 1 },
   { id: 'fixer', icon: '🔧', title: 'Мастер исправлений', desc: 'Исправь 10 своих ошибок', test: s => s.stats.fixed >= 10 },
@@ -153,17 +155,19 @@ export const ACHIEVEMENTS = [
     id: 'course',
     icon: '👑',
     title: 'Весь курс',
-    desc: 'Пройди все уроки полного курса',
-    // По id уроков полного курса, а не по числу пройденных и не по линии: уроков линии 2 класса
-    // в полном курсе нет, а линия растёт — по ней достижение пришло бы раньше времени.
-    test: (s, ctx) => Array.isArray(ctx?.courseIds) && ctx.courseIds.length > 0 && ctx.courseIds.every(id => !!s.lessons[id]),
+    desc: 'Все уроки прежнего курса пройдены',
+    // Итоговое достижение линии появится, когда выложены все её разделы: линия растёт, а выданное не отзывается.
+    retired: true,
   },
 ];
 
-function checkAchievements(ctx) {
+/** Достижения для профиля: действующие и те из снятых, что уже получены. */
+export const shownAchievements = () => ACHIEVEMENTS.filter(a => !a.retired || state.achievements[a.id]);
+
+function checkAchievements() {
   const got = [];
   for (const a of ACHIEVEMENTS) {
-    if (!state.achievements[a.id] && a.test(state, ctx)) {
+    if (!a.retired && !state.achievements[a.id] && a.test(state)) {
       state.achievements[a.id] = todayStr();
       got.push(a);
     }
@@ -235,7 +239,7 @@ export const typicalDay = (c = COINS) => c.dailyGoal + 2 * c.lesson;
 /** Подвести итог занятия: очки, монеты, серия, достижения.
  *  Повтор того, что уже пройдено на три звезды (`practice`), — тренировка: очки идут в общий счёт,
  *  но дневную цель не двигают; монет за него нет. */
-export function finishLesson(sum, ctx = {}) {
+export function finishLesson(sum) {
   const today = todayStr();
   const goalBefore = todayXp() >= state.dailyGoal;
   const streakBefore = currentStreak();
@@ -277,7 +281,7 @@ export function finishLesson(sum, ctx = {}) {
 
   const goalReached = !goalBefore && todayXp() >= state.dailyGoal;
   if (goalReached) coins += COINS.dailyGoal;
-  const newAchievements = checkAchievements(ctx);
+  const newAchievements = checkAchievements();
   coins += newAchievements.length * COINS.achievement;
   state.coins += coins;
   save();
@@ -500,6 +504,18 @@ export function saveReward(family, { id = null, icon, title, price }) {
   state.rewards = at < 0 ? [...list, item] : list.map(r => (r.id === id ? item : r));
   save();
   return item;
+}
+
+/** Добавить готовый список наград (suggested из content/rewards.js) — только в пустой: второе нажатие
+ *  и вторая вкладка повторов не дают. id новые, как у наград родителя. Возвращает, добавлен ли список. */
+export function addRewards(family, items) {
+  if (!FEATURES.parentRewards || shopRewards(family).length) return false;
+  const list = [];
+  for (const { icon, title, price } of items) list.push({ id: nextRewardId(list), icon, title, price });
+  if (!list.length || list.length > REWARDS_MAX || list.some(rewardProblem)) return false;
+  state.rewards = list;
+  save();
+  return true;
 }
 
 /** Удалить награду родителя. Покупки — снимки, их удаление не задевает. */

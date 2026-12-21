@@ -1,6 +1,5 @@
 // Экран урока: вопрос, ответ, мгновенная обратная связь.
 
-import { lessonOrder } from '../../content/index.js';
 import { parseNumber, parseNumbers } from '../session.js';
 import { recordAnswer, finishLesson } from '../store.js';
 import { go } from '../nav.js';
@@ -187,8 +186,7 @@ export function lessonScreen(root, { session }) {
     if (!ui.fb) return;
     if (session.next() !== 'active') {
       const summary = session.summary();
-      // «Весь курс» считается по урокам полного курса, какая бы линия ни была выбрана
-      const reward = finishLesson(summary, { courseIds: lessonOrder });
+      const reward = finishLesson(summary);
       go('result', { summary, reward: { ...reward, coins: reward.coins + extraCoins } });
       return;
     }

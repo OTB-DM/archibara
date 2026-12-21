@@ -12,7 +12,7 @@ export const REVIEW_SIZE = 8;
  *  Это функция, а не значение: state заменяется при загрузке файла и при сбросе прогресса. */
 export const currentTrack = () => trackById(state.settings.track);
 
-/** Урок по id: сначала в выбранной линии, затем в остальных (итог урока другой линии, старая ссылка). */
+/** Урок по id: сначала в выбранной линии, затем в остальных, когда они появятся. */
 export function lessonById(id) {
   const current = currentTrack();
   for (const t of [current, ...Object.values(tracks).filter(x => x !== current)]) {
@@ -34,8 +34,8 @@ export function startLesson(lesson) {
   });
 }
 
-/** Задачи для «работы над ошибками». От линии не зависит: задача, на которой ученик ошибся
- *  на другой линии, остаётся в очереди. */
+/** Задачи для «работы над ошибками». От линии не зависит: задача, которую уроки линии
+ *  не берут (ошибка на прежнем «полном курсе»), остаётся в очереди. */
 export function reviewItems() {
   const items = [];
   for (const key of dueReview()) {

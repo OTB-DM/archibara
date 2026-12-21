@@ -2,7 +2,7 @@
 // подсказка, сколько монет ребёнок получает и сколько дней занятий стоит награда. Экран сам проверяет
 // PIN, как журнал проб: по ссылке data-go без PIN не открывается.
 
-import { rewards as family } from '../../content/rewards.js';
+import { rewards as family, suggested } from '../../content/rewards.js';
 import {
   checkPin,
   COINS,
@@ -14,6 +14,7 @@ import {
   REWARD_PRICE_MAX,
   shopRewards,
   saveReward,
+  addRewards,
   removeReward,
   rewardProblem,
 } from '../store.js';
@@ -27,6 +28,27 @@ const daysText = price => {
   const d = Math.max(1, Math.round(price / typicalDay()));
   return `≈ ${d} ${plural(d, 'день', 'дня', 'дней')} занятий`;
 };
+
+const rewardHtml = (r, button = '') => `
+              <div class="reward">
+                <div class="reward-icon">${esc(r.icon)}</div>
+                <div class="reward-text">
+                  <b>${esc(r.title)}</b>
+                  <small class="reward-price"><span>${COIN} ${r.price}</span><span>${daysText(r.price)}</span></small>
+                </div>
+                ${button}
+              </div>`;
+
+/** Пустой список: готовые награды для начала, если они есть в издании. В магазин они попадают только кнопкой. */
+const emptyHtml = () =>
+  suggested.length
+    ? `<div class="rewards-offer">
+         <h4>Готовый список для начала</h4>
+         <p class="muted small">Ребёнок его пока не видит. Добавьте список — потом любую награду можно изменить или удалить.</p>
+         <div class="rewards">${suggested.map(r => rewardHtml(r)).join('')}</div>
+         <button class="btn" data-act="add-suggested">Добавить этот список</button>
+       </div>`
+    : '<p class="rewards-none">Наград пока нет — добавьте первую.</p>';
 
 export function rewardsScreen(root, { pin } = {}) {
   if (!checkPin(pin)) {
@@ -49,23 +71,15 @@ export function rewardsScreen(root, { pin } = {}) {
         ${
           list.length
             ? `<div class="rewards reward-edit-list">${list
-                .map(
-                  r => `
-              <div class="reward">
-                <div class="reward-icon">${esc(r.icon)}</div>
-                <div class="reward-text">
-                  <b>${esc(r.title)}</b>
-                  <small class="reward-price"><span>${COIN} ${r.price}</span><span>${daysText(r.price)}</span></small>
-                </div>
-                <button class="btn small ghost edit-btn" data-edit="${esc(r.id)}" title="Изменить" aria-label="Изменить: ${esc(r.title)}">✏️</button>
-              </div>`,
+                .map(r =>
+                  rewardHtml(r, `<button class="btn small ghost edit-btn" data-edit="${esc(r.id)}" title="Изменить" aria-label="Изменить: ${esc(r.title)}">✏️</button>`),
                 )
                 .join('')}</div>`
-            : '<p class="rewards-none">Наград пока нет — добавьте первую.</p>'
+            : emptyHtml()
         }
         ${
           list.length < REWARDS_MAX
-            ? '<button class="btn" data-act="add">＋ Добавить награду</button>'
+            ? `<button class="btn ${!list.length && suggested.length ? 'ghost' : ''}" data-act="add">＋ Добавить ${!list.length && suggested.length ? 'свою ' : ''}награду</button>`
             : `<p class="muted small">Наград уже ${REWARDS_MAX} — больше не поместится.</p>`
         }
       </section>
@@ -94,6 +108,10 @@ export function rewardsScreen(root, { pin } = {}) {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'back') go('profile');
     else if (act === 'add') rewardSheet(null);
+    else if (act === 'add-suggested') {
+      if (addRewards(family, suggested)) toast('🎁 Список добавлен');
+      refresh(); // список мог появиться во второй вкладке — тогда просто показываем его
+    }
   };
 }
 

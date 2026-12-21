@@ -1,4 +1,6 @@
-// Карта курса: разделы и уроки в том порядке, в каком их проходит ученик.
+// Прежние разделы и уроки, которые берёт линия 2 класса (content/grade2.js). Порядок на карте задаёт она.
+// До 22.12.2026 это был «Полный курс»; убранные из него уроки перечислены в RETIRED (tools/check.mjs),
+// их id не используются повторно: по ним хранится прогресс.
 //
 // Урок не перечисляет задачи поимённо — он берёт их из темы по уровню сложности:
 //   levels — задачи каких уровней годятся для урока
@@ -9,20 +11,6 @@
 
 export const course = [
   {
-    id: 'parity',
-    topic: 'parity',
-    title: 'Чётность',
-    subtitle: 'Чёт и нечет — простая идея, которая решает трудные задачи',
-    icon: '🎲',
-    color: '#6c4cf1',
-    lessons: [
-      { id: 'parity-1', title: 'Чёт и нечет', levels: [1], size: 5 },
-      { id: 'parity-2', title: 'Чередование', levels: [1, 2], size: 6 },
-      { id: 'parity-3', title: 'Что не меняется?', levels: [2, 3], size: 6 },
-      { id: 'parity-boss', title: 'Испытание', boss: true, levels: [2, 3], size: 7 },
-    ],
-  },
-  {
     id: 'pigeonhole',
     topic: 'pigeonhole',
     title: 'Принцип Дирихле',
@@ -31,9 +19,6 @@ export const course = [
     color: '#0fa89a',
     lessons: [
       { id: 'pigeonhole-1', title: 'Кролики и клетки', levels: [1], size: 5 },
-      { id: 'pigeonhole-2', title: 'Худший случай', levels: [1, 2], size: 6 },
-      { id: 'pigeonhole-3', title: 'Придумай клетки', levels: [2, 3], size: 6 },
-      { id: 'pigeonhole-boss', title: 'Испытание', boss: true, levels: [2, 3], size: 7 },
     ],
   },
   {
@@ -46,22 +31,6 @@ export const course = [
     lessons: [
       { id: 'knights-1', title: 'Остров правды и лжи', levels: [1], size: 5 },
       { id: 'knights-2', title: 'Перебор случаев', levels: [1, 2], size: 6 },
-      { id: 'knights-3', title: 'Хитрые компании', levels: [2, 3], size: 6 },
-      { id: 'knights-boss', title: 'Испытание', boss: true, levels: [2, 3], size: 7 },
-    ],
-  },
-  {
-    id: 'counting',
-    topic: 'counting',
-    title: 'Считаем варианты',
-    subtitle: 'Комбинаторика: правило умножения и перестановки',
-    icon: '🧮',
-    color: '#d6457f',
-    lessons: [
-      { id: 'counting-1', title: 'Правило умножения', levels: [1], size: 5 },
-      { id: 'counting-2', title: 'Числа и очереди', levels: [1, 2], size: 6 },
-      { id: 'counting-3', title: 'Важен ли порядок?', levels: [2, 3], size: 6 },
-      { id: 'counting-boss', title: 'Испытание', boss: true, levels: [2, 3], size: 7 },
     ],
   },
   {
