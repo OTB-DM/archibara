@@ -15,6 +15,7 @@ import g2Knights from './grade2/knights.js';
 import g2Counting from './grade2/counting.js';
 import g2Pigeonhole from './grade2/pigeonhole.js';
 import g2Parity from './grade2/parity.js';
+import g2Equalize from './grade2/equalize.js';
 import clsParity from './class/parity.js';
 import clsPigeonhole from './class/pigeonhole.js';
 import clsKnights from './class/knights.js';
@@ -23,6 +24,7 @@ import clsNumbers from './class/numbers.js';
 import clsMotion from './class/motion.js';
 import clsPatterns from './class/patterns.js';
 import clsSets from './class/sets.js';
+import clsEqualize from './class/equalize.js';
 
 // Задачи только для версии для класса (content/class/<тема>.js). В проекте модули пустые, и всё ниже
 // ничего не меняет: темы — те же объекты, белые списки и уроки — прежние. В сборке для класса модули
@@ -36,12 +38,13 @@ const CLASS = {
   motion: clsMotion,
   patterns: clsPatterns,
   sets: clsSets,
+  equalize: clsEqualize,
 };
 const OWN = { parity, pigeonhole, knights, counting, numbers, motion, patterns, sets };
 
 // Свои задачи линии 2 класса (content/grade2/<тема>.js) — в обоих изданиях. Урок без списка only их не берёт,
 // поэтому полный курс от них не меняется (ADR «Линия 2 класса…», поправка 20.12.2026).
-export const GRADE2_OWN = { knights: g2Knights, counting: g2Counting, pigeonhole: g2Pigeonhole, parity: g2Parity };
+export const GRADE2_OWN = { knights: g2Knights, counting: g2Counting, pigeonhole: g2Pigeonhole, parity: g2Parity, equalize: g2Equalize };
 const lineOnly = new Set(Object.values(GRADE2_OWN).flatMap(m => [...m.tasks, ...m.generators]).map(x => x.id));
 
 /** Тема со своими задачами линии и задачами для класса — новым объектом; без них — та же тема. */
@@ -49,7 +52,11 @@ const withExtra = (name, t) => {
   const extra = [GRADE2_OWN[name], CLASS[name]].filter(m => m && (m.tasks.length || m.generators.length));
   return extra.length ? { ...t, tasks: [t, ...extra].flatMap(m => m.tasks), generators: [t, ...extra].flatMap(m => m.generators) } : t;
 };
-export const topics = Object.fromEntries(Object.entries(OWN).map(([name, t]) => [name, withExtra(name, t)]));
+// Темы линии: в полном курсе их нет, вся тема — модуль content/grade2/<тема>.js с теорией (вторая поправка 20.12.2026).
+const LINE_TOPICS = Object.entries(GRADE2_OWN)
+  .filter(([name]) => !OWN[name])
+  .map(([name, m]) => [name, { theory: m.theory, tasks: [], generators: [] }]);
+export const topics = Object.fromEntries([...Object.entries(OWN), ...LINE_TOPICS].map(([name, t]) => [name, withExtra(name, t)]));
 
 // Записи белого списка: дописываются в те же массивы GRADE2_ONLY — на них ссылаются уроки линии (only).
 for (const [name, c] of Object.entries(CLASS)) {

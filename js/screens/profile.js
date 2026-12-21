@@ -28,8 +28,11 @@ export function profileScreen(root) {
   const top = Math.max(state.dailyGoal, ...days.map(d => d.xp));
   const today = todayStr();
 
-  // Точность ведётся по темам, а не по линиям: строки — темы полного курса, каждая один раз.
-  const topicRows = units
+  // Точность ведётся по темам, а не по линиям: темы полного курса, затем темы, которые есть только в линии 2 класса;
+  // каждая один раз.
+  const seen = new Set();
+  const topicRows = [...units, ...tracks.grade2.units]
+    .filter(u => !seen.has(u.topic) && seen.add(u.topic))
     .map(u => {
       const t = state.topics[u.topic];
       const pct = t?.n ? Math.round((100 * t.ok) / t.n) : null;
