@@ -19,6 +19,7 @@
 
 import { grid } from './grade2/counting.js';
 import { board } from './grade2/parity.js';
+import { CELLS_LESSONS } from './grade2/cells-lessons.js';
 
 /** Годные для 2 класса задачи и генераторы прежних тем. Урок с полем only набирает задачи
  *  только из этого списка — вместе с отбором по уровням. */
@@ -330,6 +331,17 @@ const EQUALIZE_2KL = {
   ],
 };
 
+// «Клетки и фигуры» — тема только линии (content/grade2/cells.js), сразу после «Частей и уравнивания»
+const CELLS_2KL = {
+  id: 'cells-2kl',
+  topic: 'cells',
+  title: 'Клетки и фигуры',
+  subtitle: 'Считай по порядку — и ничего не потеряешь',
+  icon: '🧩',
+  color: '#3f6fb5',
+  lessons: CELLS_LESSONS,
+};
+
 /** Разделы линии в порядке плана подготовки. */
 export const grade2 = [
   KNIGHTS,
@@ -339,6 +351,7 @@ export const grade2 = [
   { unit: 'patterns' },
   { unit: 'sets' },
   EQUALIZE_2KL,
+  CELLS_2KL,
   // место следующего раздела
   PIGEONHOLE_2KL,
   PARITY_2KL,
