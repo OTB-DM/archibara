@@ -19,10 +19,16 @@
 //   next(state, act) новое состояние или null, если так нельзя. Нижняя кнопка — действие 'go'.
 // То, откуда тянут (ящик, мешок), — тоже кнопка, действие 'pull': ребёнок нажимает на сам предмет.
 
+import counting from './scenes/counting.js';
+import knights from './scenes/knights.js';
+import motion from './scenes/motion.js';
+import numbers from './scenes/numbers.js';
+import patterns from './scenes/patterns.js';
 import pigeonhole from './scenes/pigeonhole.js';
+import sets from './scenes/sets.js';
 
 /** Сцены по id урока. */
-export const scenes = { ...pigeonhole };
+export const scenes = { ...knights, ...numbers, ...counting, ...motion, ...patterns, ...sets, ...pigeonhole };
 
 export const sceneOf = lessonId => (Object.hasOwn(scenes, lessonId) ? scenes[lessonId] : null);
 

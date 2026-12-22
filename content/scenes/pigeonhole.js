@@ -1,25 +1,12 @@
 // Сцены «Худшего случая (2 класс)». Устройство сцены — в content/scenes.js.
-// Рисунки — без id и градиентов: одинаковых предметов на экране много.
 
-const svg = (box, body) => `<svg viewBox="${box}" aria-hidden="true">${body}</svg>`;
-/** Рисунок с меткой места: по ней экран находит, откуда и куда перелетел предмет. */
-const placed = (at, picture) => picture.replace('<svg ', `<svg data-at="${at}" `);
+import { APPLE, PEAR, placed, shine, sum, svg } from './draw.js';
 
-const shine = d => `<path d="${d}" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/>`;
-const stalk = d => `<path d="${d}" stroke="#7a4a28" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 const RABBIT = svg(
   '0 0 70 84',
   `<g fill="#a9a3b8"><ellipse cx="24" cy="21" rx="8" ry="20"/><ellipse cx="46" cy="21" rx="8" ry="20"/><ellipse cx="35" cy="66" rx="25" ry="18"/><circle cx="35" cy="46" r="20"/></g>
    <g fill="#f5b8c4"><ellipse cx="24" cy="22" rx="3.5" ry="13"/><ellipse cx="46" cy="22" rx="3.5" ry="13"/><path d="M31 50h8l-4 5z"/></g>
    <circle cx="27" cy="43" r="3" fill="#272042"/><circle cx="43" cy="43" r="3" fill="#272042"/><ellipse cx="35" cy="70" rx="13" ry="11" fill="#dedae8"/>`,
-);
-const PEAR = svg(
-  '0 0 70 84',
-  `<path d="M35 18c10 0 11 10 14 20 3 9 13 13 13 25 0 13-12 18-27 18S8 76 8 63c0-12 10-16 13-25 3-10 4-20 14-20z" fill="#c5d23f"/>${stalk('M35 19c0-7 2-11 6-15')}${shine('M19 56c1-5 5-8 8-12')}`,
-);
-const APPLE = svg(
-  '0 0 70 84',
-  `<path d="M35 28c8-7 28-5 28 18 0 20-13 34-21 34-4 0-4-2-7-2s-3 2-7 2C20 80 7 66 7 46c0-23 20-25 28-18z" fill="#e5484d"/>${stalk('M35 28c0-8 2-13 6-18')}<path d="M41 18c5-9 14-9 19-7-3 8-11 12-19 7z" fill="#4fa83d"/>${shine('M17 45c1-6 4-9 8-10')}`,
 );
 const COLORS = [
   ['#e5484d', 'Красная'],
@@ -53,7 +40,6 @@ const bag = (title, slots, pull) => {
 /** Закрытый ящик: что внутри, не видно — тянут не глядя. Цвета точек — какие варежки там бывают. */
 const closedBox = () =>
   `<button class="scene-bag closed" data-act="pull" aria-label="Тянуть из ящика"><b>Ящик</b><span class="scene-dots">${COLORS.map(([c]) => `<i style="background:${c}"></i>`).join('')}</span><span class="scene-mystery">${placed('box', MYSTERY)}</span></button>`;
-const sum = text => `<div class="scene-sum">${text}</div>`;
 
 // ---------- «Кролики и клетки»: 5 кроликов, 4 клетки ----------
 // seats[k] — в какую клетку сел k-й кролик; why — последний экран.
