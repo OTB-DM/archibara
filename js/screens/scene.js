@@ -10,8 +10,9 @@ import { sfx } from '../fx.js';
 import { esc } from '../util.js';
 
 // Пауза после смены реплики: быстрый второй тап не перескакивает экран. Укоротить её может только тест.
-const { scene: PAUSE } = { scene: 700, ...globalThis.__archibaraTimers };
-const FLIGHT = 600;
+// HOLD — сколько главную реплику нельзя закрыть: иначе ребёнок закроет её не читая.
+const { scene: PAUSE, flight: FLIGHT, hold: HOLD } = { scene: 700, flight: 600, hold: 3000, ...globalThis.__archibaraTimers };
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function sceneScreen(root, { lesson }) {
   const scene = sceneOf(lesson.id);
@@ -19,6 +20,8 @@ export function sceneScreen(root, { lesson }) {
   let now = scene.start();
   let shown = null; // что сейчас на экране
   let lockedTill = 0;
+  let keyTimer = 0; // главная реплика ждёт, пока предмет долетит, а потом — пока её прочтут
+  let keyOpen = null; // главная реплика на экране
 
   // Каркас рисуется один раз: пересозданную область role="status" программы чтения с экрана не объявляют.
   root.style.setProperty('--c', color);
@@ -44,7 +47,8 @@ export function sceneScreen(root, { lesson }) {
     const v = scene.view(now);
     const from = v.fly && shown ? placeOf(v.fly.from)?.getBoundingClientRect() : null;
     const focused = document.activeElement?.closest?.('[data-act]')?.dataset.act;
-    if (v.say !== shown?.say) {
+    const fresh = v.say !== shown?.say;
+    if (fresh) {
       say.textContent = v.say;
       lockedTill = performance.now() + PAUSE;
     }
@@ -53,22 +57,61 @@ export function sceneScreen(root, { lesson }) {
     next.textContent = v.go ?? '';
     el('.bar-fill').style.width = `${Math.round((100 * v.at) / v.of)}%`;
     shown = v;
+    refocus(focused);
+    const flying = !!from && fly(from, placeOf(v.fly.to));
+    if (!fresh) return;
+    if (v.key) keyTimer = setTimeout(openKey, flying ? FLIGHT : 0);
+    else jump(flying ? FLIGHT : 0);
+  }
+
+  function refocus(focused) {
     // нажатая кнопка исчезла вместе с рисунком — фокус остаётся на том же действии или переходит к доступному
-    const target = (focused && root.querySelector(`[data-act="${focused}"]:not([disabled], [hidden])`)) || (v.go ? next : art.querySelector('[data-act]:not([disabled])'));
+    const target = (focused && root.querySelector(`[data-act="${focused}"]:not([disabled], [hidden])`)) || (shown.go ? next : art.querySelector('[data-act]:not([disabled])'));
     target?.focus({ preventScroll: true });
-    if (from) fly(from, placeOf(v.fly.to));
+  }
+
+  /** Обычная реплика сменилась — подпрыгивает, когда предмет уже долетел. */
+  function jump(delay) {
+    if (calm()) return;
+    say.animate([{ transform: 'none' }, { transform: 'scale(1.04)', background: 'var(--gold-l)', borderColor: 'var(--gold)' }, { transform: 'none' }], { duration: 600, delay, easing: 'ease-in-out' });
+  }
+
+  /** Главная реплика: рисунок темнеет, Архибара говорит в центре экрана. Уходит только по нажатию. */
+  function openKey() {
+    keyTimer = 0;
+    keyOpen = document.createElement('button');
+    keyOpen.className = 'scene-key';
+    keyOpen.dataset.scene = 'key';
+    keyOpen.innerHTML = `<span class="scene-key-card"><span class="mascot">${MASCOT_HEAD}</span><span class="scene-key-say">${esc(shown.say)}</span><span class="btn big" style="--btn:${color}; --btn-d:${shade(color)}">Понятно!</span></span>`;
+    // кнопка заполняется цветом: видно, что надо подождать
+    keyOpen.style.setProperty('--hold', `${HOLD}ms`);
+    keyOpen.setAttribute('aria-disabled', 'true');
+    root.append(keyOpen);
+    keyTimer = setTimeout(() => {
+      keyTimer = 0;
+      keyOpen.classList.add('ready');
+      keyOpen.removeAttribute('aria-disabled');
+    }, HOLD);
+    keyOpen.focus({ preventScroll: true });
+  }
+  function closeKey() {
+    keyOpen.remove();
+    keyOpen = null;
+    lockedTill = performance.now() + PAUSE / 2; // второй тап не должен попасть в рисунок под репликой
+    refocus();
   }
 
   /** Предмет перелетает с прежнего места на новое. Правило reduced-motion из стилей на animate() не действует. */
   function fly(from, thing) {
-    if (!thing || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!thing || calm()) return false;
     const to = thing.getBoundingClientRect();
-    if (!to.width) return;
+    if (!to.width) return false;
     thing.style.zIndex = 2;
     thing.animate(
       [{ transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width})` }, { transform: 'none' }],
       { duration: FLIGHT, easing: 'ease-in-out' },
     );
+    return true;
   }
 
   function toTasks() {
@@ -87,7 +130,10 @@ export function sceneScreen(root, { lesson }) {
     if (button?.dataset.scene === 'quit') return go('home');
     if (button?.dataset.scene === 'skip') return toTasks();
     const act = button?.dataset.act;
-    if (!act || performance.now() < lockedTill) return;
+    if (performance.now() < lockedTill) return;
+    if (keyTimer) return;
+    if (button?.dataset.scene === 'key') return closeKey();
+    if (!act || keyOpen) return;
     if (act === 'go' && shown.last) {
       state.seenTheory[cardsKey(lesson.id)] = true;
       save();
@@ -108,6 +154,7 @@ export function sceneScreen(root, { lesson }) {
   document.addEventListener('keydown', onKey);
   draw();
   return () => {
+    clearTimeout(keyTimer);
     document.removeEventListener('keydown', onKey);
     root.style.removeProperty('--c');
   };

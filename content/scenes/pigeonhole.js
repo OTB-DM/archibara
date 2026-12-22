@@ -34,13 +34,25 @@ const MITTENS = COLORS.map(([c]) =>
   ),
 );
 
+const MYSTERY = svg(
+  '0 0 80 90',
+  `<path d="M18 80V34C18 14 28 6 41 6s22 9 22 28v14c4-12 5-17 10-14s4 13-2 20l-8 9v17z" fill="#5e321b" stroke="#e8c9a0" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round"/><path d="M31 32c0-14 20-13 20 0 0 9-10 8-10 18" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="41" cy="62" r="4" fill="#fff"/>`,
+);
+
 /** Стол: size мест с номерами, вытянутое ложится по порядку; hot — выделенные места. */
 const table = (size, things, hot = []) =>
   `<div class="scene-slots table" style="--n:${size}">${Array.from({ length: size }, (_, i) => {
     const thing = things[i];
     return `<span class="${thing ? (hot.includes(i) ? 'glow' : '') : 'empty'}">${thing ? placed(`table-${i}`, thing) : ''}<small>${i + 1}</small></span>`;
   }).join('')}</div>`;
-const bag = (title, slots) => `<div class="scene-bag"><b>${title}</b><div class="scene-slots" style="--n:4">${slots.join('')}</div></div>`;
+/** Открытый мешок. pull — его можно нажать, чтобы вытянуть предмет: нажимается целиком, выбрать фрукт нельзя. */
+const bag = (title, slots, pull) => {
+  const inside = `<b>${title}</b><span class="scene-slots" style="--n:4">${slots.join('')}</span>`;
+  return pull ? `<button class="scene-bag" data-act="pull" aria-label="Тянуть из мешка">${inside}</button>` : `<div class="scene-bag">${inside}</div>`;
+};
+/** Закрытый ящик: что внутри, не видно — тянут не глядя. Цвета точек — какие варежки там бывают. */
+const closedBox = () =>
+  `<button class="scene-bag closed" data-act="pull" aria-label="Тянуть из ящика"><b>Ящик</b><span class="scene-dots">${COLORS.map(([c]) => `<i style="background:${c}"></i>`).join('')}</span><span class="scene-mystery">${placed('box', MYSTERY)}</span></button>`;
 const sum = text => `<div class="scene-sum">${text}</div>`;
 
 // ---------- «Кролики и клетки»: 5 кроликов, 4 клетки ----------
@@ -69,7 +81,7 @@ const cages = {
     };
     const at = n < CAGES ? 1 : n < RABBITS ? 2 : 3;
     return {
-      at, of: 4, last: false,
+      at, of: 4, last: false, key: at > 1,
       go: at === 3 ? 'Почему?' : null,
       acts: open.flatMap((yes, c) => (yes ? [`cage:${c}`] : [])),
       fly: n ? { from: `wait-${n - 1}`, to: `cage-${n - 1}` } : null,
@@ -94,27 +106,26 @@ const mittens = {
   start: () => ({ step: 0, pick: null }),
   view({ step, pick }) {
     const out = MITTENS.slice(0, Math.min(step, 4));
-    const box = bag('Ящик', MITTENS.map((m, i) => `<span>${placed(`box-${i}`, m)}</span>`));
     const choose = `<div class="scene-picks">${MITTENS.map(
       (m, i) => `<button class="scene-pick ${i === pick ? 'glow' : ''}" data-act="pick:${i}" aria-label="${COLORS[i][1]} варежка" aria-pressed="${i === pick}">${placed(`pick-${i}`, m)}</button>`,
     ).join('')}</div>`;
     const five = () => table(6, [...MITTENS, MITTENS[pick]], [pick, 4]);
-    const base = { at: step + 1, of: 8, last: step === 7, go: 'Тяну!', acts: [], fly: null, art: table(6, out) + box };
-    if (step >= 1 && step <= 4) base.fly = { from: `box-${step - 1}`, to: `table-${step - 1}` };
+    const base = { at: step + 1, of: 8, last: step === 7, go: 'Тяну!', acts: ['pull'], fly: null, art: table(6, out) + closedBox() };
+    if (step >= 1 && step <= 4) base.fly = { from: 'box', to: `table-${step - 1}` };
     const picks = MITTENS.map((_, i) => `pick:${i}`);
     return [
       { ...base, say: 'В ящике много варежек четырёх цветов. Нужны две одинаковые.' },
       { ...base, say: 'Красная. Тяни ещё!' },
       { ...base, say: 'Синяя. Пары нет!' },
       { ...base, say: 'Жёлтая. Опять не пара!' },
-      { ...base, say: 'Вот невезение! Все четыре разные.', go: 'Ещё одну!' },
+      { ...base, say: 'Вот невезение! Все четыре разные.', key: true, go: 'Ещё одну!' },
       { ...base, say: 'Какой будет пятая? Выбери любую.', go: null, acts: picks, art: table(6, out) + choose },
-      step === 6 && { ...base, say: 'Пара! Попробуй и другой цвет.', go: 'Всегда пара!', acts: picks, fly: { from: `pick-${pick}`, to: 'table-4' }, art: five() + choose },
-      step === 7 && { ...base, say: 'Четыре разные и ещё одна. Пятая точно даст пару!', go: 'К задачам!', art: five() + sum('4 + 1 = 5') },
+      step === 6 && { ...base, say: 'Пара! Попробуй и другой цвет.', key: true, go: 'Всегда пара!', acts: picks, fly: { from: `pick-${pick}`, to: 'table-4' }, art: five() + choose },
+      step === 7 && { ...base, say: 'Четыре разные и ещё одна. Пятая точно даст пару!', go: 'К задачам!', acts: [], art: five() + sum('4 + 1 = 5') },
     ][step];
   },
   next({ step, pick }, act) {
-    if (act === 'go') return step === 5 || step === 7 ? null : { step: step + 1, pick };
+    if (act === 'go' || (act === 'pull' && step < 5)) return step === 5 || step === 7 ? null : { step: step + 1, pick };
     const i = MITTENS.findIndex((_, j) => act === `pick:${j}`);
     return i >= 0 && (step === 5 || step === 6) ? { step: 6, pick: i } : null;
   },
@@ -133,19 +144,19 @@ const fruits = {
   view({ step }) {
     const out = ORDER.slice(0, step);
     const left = PEARS - step;
-    const sack = bag('Мешок', Array.from({ length: 8 }, (_, p) => (out.includes(p) ? '<span class="empty"></span>' : `<span>${placed(`bag-${p}`, fruit(p))}</span>`)));
+    const sack = bag('Мешок', Array.from({ length: 8 }, (_, p) => (out.includes(p) ? '<span class="empty"></span>' : `<span>${placed(`bag-${p}`, fruit(p))}</span>`)), step < 7);
     const onTable = table(8, out.map(fruit), step >= 7 ? [6] : []);
     const base = {
-      at: step + 1, of: 9, last: false, go: 'Тяну!', acts: [], art: onTable + sack,
+      at: step + 1, of: 9, last: false, go: 'Тяну!', acts: step < 7 ? ['pull'] : [], art: onTable + sack,
       fly: step >= 1 && step <= 7 ? { from: `bag-${ORDER[step - 1]}`, to: `table-${step - 1}` } : null,
     };
-    if (step === 0) return { ...base, say: 'В мешке 6 груш и 2 яблока. Нужно яблоко!' };
+    if (step === 0) return { ...base, say: 'В мешке 6 груш и 2 яблока. Нужно яблоко! Тянем не глядя!' };
     if (left > 0) return { ...base, say: `Груша! ${left === 1 ? 'Осталась одна.' : `Осталось груш:\u00a0${left}.`}` };
-    if (left === 0) return { ...base, say: 'Вот невезение! Груши кончились. Остались только яблоки.' };
+    if (left === 0) return { ...base, key: true, say: 'Вот невезение! Груши кончились. Остались только яблоки.' };
     if (step === 7) return { ...base, say: 'Яблоко! Груш в мешке больше нет.', go: 'Сколько всего?' };
     return { ...base, last: true, say: 'Шесть груш и ещё один фрукт. Яблоко наверняка!', go: 'К задачам!', art: onTable + sum('6 + 1 = 7') };
   },
-  next: ({ step }, act) => (act === 'go' && step < 8 ? { step: step + 1 } : null),
+  next: ({ step }, act) => ((act === 'go' && step < 8) || (act === 'pull' && step < 7) ? { step: step + 1 } : null),
 };
 
 export default {

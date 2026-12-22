@@ -924,6 +924,108 @@ p {
   text-align: center;
   font-size: 15px;
 }
+button.scene-bag {
+  cursor: pointer;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  box-shadow: 0 5px 0 #5e321b;
+}
+button.scene-bag:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #5e321b;
+}
+.scene-bag b {
+  display: block;
+}
+.scene-mystery {
+  display: block;
+  width: 72px;
+  height: 81px;
+  margin: 4px auto 0;
+}
+.scene-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.scene-dots i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+/* Главная реплика поверх затемнённого рисунка */
+.scene-key {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  border: 0;
+  background: rgb(39 32 66 / 72%);
+  cursor: pointer;
+  animation: scene-dim 0.2s;
+}
+.scene-key-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: min(100%, 360px);
+  padding: 22px 20px 24px;
+  border-radius: 26px;
+  background: var(--card);
+  color: var(--ink);
+  animation: scene-pop 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.scene-key .mascot {
+  font-size: 84px;
+}
+.scene-key-say {
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+}
+/* Пока реплику нельзя закрыть, кнопка серая и заполняется цветом слева направо */
+.scene-key .btn {
+  position: relative;
+  overflow: hidden;
+}
+.scene-key:not(.ready) {
+  cursor: default;
+}
+.scene-key:not(.ready) .btn {
+  background: linear-gradient(var(--btn), var(--btn)) left / 100% 100% no-repeat #b9b3cc;
+  box-shadow: 0 4px 0 #9d97b3;
+  transform: none;
+  filter: none;
+  animation: scene-fill var(--hold) linear;
+}
+@keyframes scene-fill {
+  from {
+    background-size: 0% 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-key:not(.ready) .btn {
+    background: #b9b3cc;
+  }
+}
+@keyframes scene-dim {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes scene-pop {
+  from {
+    transform: scale(0.6);
+  }
+}
 .scene-bag .scene-slots {
   margin-top: 4px;
 }
@@ -986,6 +1088,8 @@ p {
 }
 .scene-cage:focus-visible,
 .scene-pick:focus-visible,
+.scene-bag:focus-visible,
+.scene-key:focus-visible .btn,
 .scene-skip:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--brand) 45%, transparent);
   outline-offset: 4px;
