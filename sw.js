@@ -15,15 +15,15 @@
 //   переход по странице (открытие сайта, ярлык на телефоне) — index.html из кэша.
 // FILES — ровно перечень сборки без sw.js (FILES в tools/dist.mjs): npm run dist сверяет и откажет, если нет.
 
-const BUILD = '328332e293c8';
+const BUILD = '7aabf712691a';
 const PREFIX = 'archibara-class-';
 const CACHE = PREFIX + BUILD;
 const BASE = new URL('./', self.location).href;
 const FILES = [
-  'content/class/counting.js', 'content/class/equalize.js', 'content/class/cells.js', 'content/class/tricks.js', 'content/class/arrange.js', 'content/class/knights.js', 'content/class/motion.js', 'content/class/numbers.js',
+  'content/class/counting.js', 'content/class/equalize.js', 'content/class/cells.js', 'content/class/tricks.js', 'content/class/arrange.js', 'content/class/space.js', 'content/class/knights.js', 'content/class/motion.js', 'content/class/numbers.js',
   'content/class/parity.js', 'content/class/patterns.js', 'content/class/pigeonhole.js', 'content/class/sets.js',
   'content/course.js', 'content/grade2.js', 'content/grade2/counting.js', 'content/grade2/equalize.js', 'content/grade2/cells.js', 'content/grade2/cells-draw.js', 'content/grade2/cells-lessons.js',
-  'content/grade2/tricks.js', 'content/grade2/tricks-draw.js', 'content/grade2/tricks-lessons.js', 'content/grade2/arrange.js', 'content/grade2/arrange-draw.js', 'content/grade2/arrange-lessons.js', 'content/grade2/knights.js',
+  'content/grade2/tricks.js', 'content/grade2/tricks-draw.js', 'content/grade2/tricks-lessons.js', 'content/grade2/arrange.js', 'content/grade2/arrange-draw.js', 'content/grade2/arrange-lessons.js', 'content/grade2/space.js', 'content/grade2/space-draw.js', 'content/grade2/space-lessons.js', 'content/grade2/knights.js',
   'content/grade2/parity.js', 'content/grade2/pigeonhole.js', 'content/index.js', 'content/lib.js',
   'content/paper.js', 'content/rewards.js', 'content/topics/counting.js', 'content/topics/knights.js', 'content/topics/motion.js',
   'content/topics/numbers.js', 'content/topics/parity.js', 'content/topics/patterns.js',

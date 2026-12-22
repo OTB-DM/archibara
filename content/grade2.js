@@ -22,6 +22,7 @@ import { board } from './grade2/parity.js';
 import { CELLS_LESSONS } from './grade2/cells-lessons.js';
 import { TRICKS_LESSONS } from './grade2/tricks-lessons.js';
 import { ARRANGE_LESSONS } from './grade2/arrange-lessons.js';
+import { SPACE_LESSONS } from './grade2/space-lessons.js';
 
 /** Годные для 2 класса задачи и генераторы прежних тем. Урок с полем only набирает задачи
  *  только из этого списка — вместе с отбором по уровням. */
@@ -366,6 +367,17 @@ const ARRANGE_2KL = {
   lessons: ARRANGE_LESSONS,
 };
 
+// «Взгляд и пространство» — тема только линии (content/grade2/space.js), сразу после «Расстановок по правилам»
+const SPACE_2KL = {
+  id: 'space-2kl',
+  topic: 'space',
+  title: 'Взгляд и пространство',
+  subtitle: 'Рассмотри, поверни, сложи в уме',
+  icon: '🔍',
+  color: '#b4531f',
+  lessons: SPACE_LESSONS,
+};
+
 /** Разделы линии в порядке плана подготовки. */
 export const grade2 = [
   KNIGHTS,
@@ -378,6 +390,7 @@ export const grade2 = [
   CELLS_2KL,
   TRICKS_2KL,
   ARRANGE_2KL,
+  SPACE_2KL,
   // место следующего раздела
   PIGEONHOLE_2KL,
   PARITY_2KL,
