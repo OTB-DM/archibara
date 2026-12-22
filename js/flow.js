@@ -1,7 +1,8 @@
 // Запуск занятий: собрать задачи, создать Session и открыть экран урока.
 
 import { tracks, trackById, pickTasks, resolve } from '../content/index.js';
-import { state, dueReview, save } from './store.js';
+import { sceneOf, cardsKey } from '../content/scenes.js';
+import { state, dueReview, isDone, save } from './store.js';
 import { Session } from './session.js';
 import { go } from './nav.js';
 
@@ -33,6 +34,13 @@ export function startLesson(lesson) {
     }),
   });
 }
+
+/** Сцену урока досмотрели, или урок пройден ещё до того, как она появилась. */
+export const sceneSeen = lessonId => !!state.seenTheory[cardsKey(lessonId)] || isDone(lessonId);
+/** Обязательна ли сцена перед уроком: она есть, и ребёнок её ещё не видел. */
+export const needsScene = lesson => !!sceneOf(lesson.id) && !sceneSeen(lesson.id);
+/** Начать урок с карты. Session создаётся только после сцены: иначе её время вошло бы в итог урока. */
+export const beginLesson = lesson => (needsScene(lesson) ? go('scene', { lesson }) : startLesson(lesson));
 
 /** Задачи для «работы над ошибками». От линии не зависит: задача, которую уроки линии
  *  не берут (ошибка на прежнем «полном курсе»), остаётся в очереди. */

@@ -1,7 +1,8 @@
 // Главный экран: дорожка уроков к кадке Архимеда — испытанию в конце раздела.
 
 import { state, save, currentStreak, practicedToday, todayXp, isDone, isUnlocked, COINS } from '../store.js';
-import { startLesson, startReview, dueCount, currentTrack, BOSS_HEARTS } from '../flow.js';
+import { startLesson, beginLesson, needsScene, startReview, dueCount, currentTrack, BOSS_HEARTS } from '../flow.js';
+import { sceneOf, hasScenes } from '../../content/scenes.js';
 import { go } from '../nav.js';
 import { topbar, tabbar, openSheet, stars, drops, shade, MASCOT, MASCOT_HEAD } from '../ui.js';
 import { toast, sfx } from '../fx.js';
@@ -58,7 +59,7 @@ export function homeScreen(root) {
           <h2>${esc(u.title)}</h2>
           <p>${esc(u.subtitle)}</p>
         </div>
-        <button class="unit-theory" data-theory="${u.id}">📖<span>Теория</span></button>
+        <button class="unit-theory ${hasScenes(u) ? 'for-parents' : ''}" data-theory="${u.id}">📖<span>${hasScenes(u) ? 'Теория для родителей' : 'Теория'}</span></button>
       </div>
       <div class="nodes">${u.lessons.map((l, i, all) => nodeHtml(l, i, all, u)).join('')}</div>
     </section>`;
@@ -143,34 +144,44 @@ function openLesson(track, l) {
   const about = l.boss
     ? `${l.size} ${plural(l.size, 'задача', 'задачи', 'задач')} посложнее. У Архибары ${BOSS_HEARTS} ${plural(BOSS_HEARTS, 'капля', 'капли', 'капель')} воды ${drops(BOSS_HEARTS)}. Каждая ошибка — одна капля проливается. Сбереги хотя бы одну!`
     : `${l.size} ${plural(l.size, 'задача', 'задачи', 'задач')}. Ошибаться можно: почти везде есть вторая попытка.`;
+  // В разделе со сценами теорию ребёнку не показываем: у урока своя сцена, а текст — для родителей.
+  const onScenes = hasScenes(u);
+  const first = needsScene(l);
+  const extra = !onScenes
+    ? '<button class="btn ghost" data-open-theory>📖 Теория</button>'
+    : sceneOf(l.id) && !first
+      ? '<button class="btn ghost" data-open-scene>Показать карточки</button>'
+      : '';
   const sheet = openSheet(`
     <div class="sheet-kicker" style="color:${u.color}">Раздел ${u.no} · ${l.boss ? 'Испытание' : `Урок ${l.no}`}</div>
     <h3>${esc(l.boss ? `Испытание: ${u.title}` : l.title)}</h3>
-    <p class="muted">${about}</p>
+    <p class="muted">${first ? 'Сначала Архибара кое-что покажет. Потом — ' : ''}${about}</p>
     ${rec && !l.boss ? `<div class="sheet-stars">${stars(rec.stars)}</div>` : ''}
     ${rec ? `<p class="muted small">${againText(l, rec)}</p>` : ''}
     <div class="sheet-actions">
-      <button class="btn ghost" data-open-theory>📖 Теория</button>
+      ${extra}
       <button class="btn" data-start style="--btn:${u.color}; --btn-d:${shade(u.color)}">${rec ? 'Пройти ещё раз' : 'Начать'}</button>
     </div>`);
   const begin = () => {
     sheet.close();
     // Перед первым уроком раздела показываем теорию.
-    if (state.seenTheory[u.theoryId]) startLesson(l);
+    if (onScenes) beginLesson(l);
+    else if (state.seenTheory[u.theoryId]) startLesson(l);
     else showTheory(u, () => startLesson(l));
   };
   sheet.el.querySelector('[data-start]').onclick = begin;
-  sheet.el.querySelector('[data-open-theory]').onclick = () => {
+  sheet.el.querySelector('[data-open-theory]')?.addEventListener('click', () => {
     sheet.close();
     showTheory(u);
-  };
+  });
+  sheet.el.querySelector('[data-open-scene]')?.addEventListener('click', () => go('scene', { lesson: l }));
   sheet.el.querySelector('[data-start]').focus();
 }
 
 function showTheory(u, then) {
   const sheet = openSheet(
     `
-    <div class="sheet-kicker" style="color:${u.color}">Теория · Раздел ${u.no}</div>
+    <div class="sheet-kicker" style="color:${u.color}">${hasScenes(u) ? 'Теория для родителей' : 'Теория'} · Раздел ${u.no}</div>
     <h3>${u.icon} ${esc(u.title)}</h3>
     <div class="theory">${u.theory}</div>
     <div class="sheet-actions">

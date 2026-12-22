@@ -7,7 +7,7 @@ export const EDITION = 'class';
 export const STORAGE_KEY = 'archibara-class.v1';
 
 /** Отпечаток сборки: npm run dist подставляет 12 знаков sha256 от файлов сборки. */
-export const BUILD = '7aabf712691a';
+export const BUILD = '220d28ac468b';
 
 /** Чем издания различаются: тот же набор ключей, что в домашнем издании. */
 export const FEATURES = {

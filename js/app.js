@@ -5,6 +5,7 @@ import { watchUpdates } from './offline.js';
 import { sheetOpen, onSheetsClosed } from './ui.js';
 import { welcomeScreen } from './screens/welcome.js';
 import { homeScreen } from './screens/home.js';
+import { sceneScreen } from './screens/scene.js';
 import { lessonScreen } from './screens/lesson.js';
 import { resultScreen } from './screens/result.js';
 import { profileScreen } from './screens/profile.js';
@@ -16,6 +17,7 @@ import { rewardsScreen } from './screens/rewards.js';
 initNav(document.getElementById('app'), {
   welcome: welcomeScreen,
   home: homeScreen,
+  scene: sceneScreen, // сцена перед уроком
   lesson: lessonScreen,
   result: resultScreen,
   profile: profileScreen,

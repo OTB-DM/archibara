@@ -1,7 +1,8 @@
 // Итог занятия: звёзды, очки, монеты, серия, новые достижения.
 
 import { go } from '../nav.js';
-import { startLesson, startReview, dueCount, lessonById } from '../flow.js';
+import { startLesson, startReview, dueCount, lessonById, currentTrack } from '../flow.js';
+import { hasScenes } from '../../content/scenes.js';
 import { stars, MASCOT, TUB_EMPTY, COIN } from '../ui.js';
 import { sfx, confetti } from '../fx.js';
 import { plural } from '../util.js';
@@ -19,8 +20,9 @@ export function resultScreen(root, { summary: s, reward: r }) {
         : s.stars === 3
           ? 'Идеально!'
           : 'Урок пройден!';
+  const unit = failed && currentTrack().units.find(u => u.id === lessonById(s.lessonId)?.unit);
   const subtitle = failed
-    ? 'Испытания и должны быть трудными. Повтори уроки раздела, загляни в теорию — и попробуй ещё раз!'
+    ? `Испытания и должны быть трудными. Повтори уроки раздела, ${unit && hasScenes(unit) ? 'посмотри карточки' : 'загляни в теорию'} — и попробуй ещё раз!`
     : s.mistakes === 0
       ? 'Ни одной ошибки — вот это уровень!'
       : `Ошибок: ${s.mistakes}. Они попали в «работу над ошибками» — там их можно закрепить.`;
