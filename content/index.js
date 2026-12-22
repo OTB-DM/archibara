@@ -18,6 +18,7 @@ import g2Parity from './grade2/parity.js';
 import g2Equalize from './grade2/equalize.js';
 import g2Cells from './grade2/cells.js';
 import g2Tricks from './grade2/tricks.js';
+import g2Arrange from './grade2/arrange.js';
 import clsParity from './class/parity.js';
 import clsPigeonhole from './class/pigeonhole.js';
 import clsKnights from './class/knights.js';
@@ -29,6 +30,7 @@ import clsSets from './class/sets.js';
 import clsEqualize from './class/equalize.js';
 import clsCells from './class/cells.js';
 import clsTricks from './class/tricks.js';
+import clsArrange from './class/arrange.js';
 
 // Задачи только для версии для класса (content/class/<тема>.js). В проекте модули пустые, и всё ниже
 // ничего не меняет: темы — те же объекты, белые списки и уроки — прежние. В сборке для класса модули
@@ -45,12 +47,13 @@ const CLASS = {
   equalize: clsEqualize,
   cells: clsCells,
   tricks: clsTricks,
+  arrange: clsArrange,
 };
 const OWN = { parity, pigeonhole, knights, counting, numbers, motion, patterns, sets };
 
 // Свои задачи линии 2 класса (content/grade2/<тема>.js) — в обоих изданиях. Урок без списка only их не берёт,
 // поэтому прежние уроки от них не меняются (ADR «Линия 2 класса…», поправка 20.12.2026).
-export const GRADE2_OWN = { knights: g2Knights, counting: g2Counting, pigeonhole: g2Pigeonhole, parity: g2Parity, equalize: g2Equalize, cells: g2Cells, tricks: g2Tricks };
+export const GRADE2_OWN = { knights: g2Knights, counting: g2Counting, pigeonhole: g2Pigeonhole, parity: g2Parity, equalize: g2Equalize, cells: g2Cells, tricks: g2Tricks, arrange: g2Arrange };
 const lineOnly = new Set(Object.values(GRADE2_OWN).flatMap(m => [...m.tasks, ...m.generators]).map(x => x.id));
 
 /** Тема со своими задачами линии и задачами для класса — новым объектом; без них — та же тема. */

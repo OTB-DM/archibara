@@ -21,6 +21,7 @@ import { grid } from './grade2/counting.js';
 import { board } from './grade2/parity.js';
 import { CELLS_LESSONS } from './grade2/cells-lessons.js';
 import { TRICKS_LESSONS } from './grade2/tricks-lessons.js';
+import { ARRANGE_LESSONS } from './grade2/arrange-lessons.js';
 
 /** Годные для 2 класса задачи и генераторы прежних тем. Урок с полем only набирает задачи
  *  только из этого списка — вместе с отбором по уровням. */
@@ -354,6 +355,17 @@ const TRICKS_2KL = {
   lessons: TRICKS_LESSONS,
 };
 
+// «Расстановки по правилам» — тема только линии (content/grade2/arrange.js), сразу после «Хитрого счёта»
+const ARRANGE_2KL = {
+  id: 'arrange-2kl',
+  topic: 'arrange',
+  title: 'Расстановки по правилам',
+  subtitle: 'Начни с самого строгого условия',
+  icon: '🗝️',
+  color: '#1f7a6d',
+  lessons: ARRANGE_LESSONS,
+};
+
 /** Разделы линии в порядке плана подготовки. */
 export const grade2 = [
   KNIGHTS,
@@ -365,6 +377,7 @@ export const grade2 = [
   EQUALIZE_2KL,
   CELLS_2KL,
   TRICKS_2KL,
+  ARRANGE_2KL,
   // место следующего раздела
   PIGEONHOLE_2KL,
   PARITY_2KL,
