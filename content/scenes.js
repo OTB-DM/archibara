@@ -21,6 +21,7 @@
 
 import counting from './scenes/counting.js';
 import knights from './scenes/knights.js';
+import measures from './scenes/measures.js';
 import motion from './scenes/motion.js';
 import numbers from './scenes/numbers.js';
 import patterns from './scenes/patterns.js';
@@ -28,7 +29,7 @@ import pigeonhole from './scenes/pigeonhole.js';
 import sets from './scenes/sets.js';
 
 /** Сцены по id урока. */
-export const scenes = { ...knights, ...numbers, ...counting, ...motion, ...patterns, ...sets, ...pigeonhole };
+export const scenes = { ...knights, ...numbers, ...counting, ...motion, ...patterns, ...sets, ...measures, ...pigeonhole };
 
 export const sceneOf = lessonId => (Object.hasOwn(scenes, lessonId) ? scenes[lessonId] : null);
 

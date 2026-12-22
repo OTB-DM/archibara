@@ -39,7 +39,8 @@ export const choice = (id, level, q, options, answer, rest = {}) => ({
 export const number = (id, level, q, answer, rest = {}) => ({ id, level, type: 'number', q, answer, ...rest });
 
 /** Ответ — несколько чисел в одном поле: answer — массив из двух и более целых неотрицательных чисел.
- *  Порядок важен; anyOrder: true — не важен. Условие само называет формат: «через пробел» и порядок. */
+ *  Порядок важен; anyOrder: true — не важен. Условие само называет формат: «через пробел» и порядок.
+ *  clock: true — время, два числа: часы и минуты. Их вводят «через двоеточие», на экране вместо «пробел» кнопка «:». */
 export const numbers = (id, level, q, answer, rest = {}) => ({ id, level, type: 'numbers', q, answer, ...rest });
 
 /** Задача «по шагам»: одно условие и цепочка маленьких вопросов, ведущих к решению.

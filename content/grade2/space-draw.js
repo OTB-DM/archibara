@@ -11,12 +11,12 @@ const M = 4; // поля рисунка
 const FILL = { '#': '#8fd3a8', '.': '#fff', '?': '#c3ccd3' };
 const MIRROR = '#c0392b';
 
-const r1 = n => Math.round(n * 10) / 10;
-const svg = (w, h, label, body) =>
+export const r1 = n => Math.round(n * 10) / 10;
+export const svg = (w, h, label, body) =>
   `<svg viewBox="0 0 ${r1(w)} ${r1(h)}" width="100%" style="max-width:${Math.ceil(w)}px;display:block;margin:12px auto 0" role="img" aria-label="${esc(label)}">${body}</svg>`;
-const text = (x, y, s, size = 18) =>
+export const text = (x, y, s, size = 18) =>
   `<text x="${r1(x)}" y="${r1(y)}" fill="${INK}" stroke="#fff" stroke-width="4" paint-order="stroke" stroke-linejoin="round" font-size="${size}" font-weight="700" text-anchor="middle" dominant-baseline="central">${s}</text>`;
-const line = (d, color = INK, width = 2) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
+export const line = (d, color = INK, width = 2) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
 export const rowsOf = s => s.split('/');
 
 // ------------------------------------------------------------------ части рисунка: { w, h, body(x, y), l }

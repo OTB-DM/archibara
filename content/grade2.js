@@ -26,6 +26,7 @@ import { CELLS_LESSONS } from './grade2/cells-lessons.js';
 import { TRICKS_LESSONS } from './grade2/tricks-lessons.js';
 import { ARRANGE_LESSONS } from './grade2/arrange-lessons.js';
 import { SPACE_LESSONS } from './grade2/space-lessons.js';
+import { MEASURES_LESSONS } from './grade2/measures-lessons.js';
 
 /** Годные для 2 класса задачи и генераторы прежних тем. Урок с полем only набирает задачи
  *  только из этого списка — вместе с отбором по уровням. */
@@ -381,6 +382,17 @@ const SPACE_2KL = {
   lessons: SPACE_LESSONS,
 };
 
+// «Время, деньги и меры» — тема только линии (content/grade2/measures.js), сразу после «Взгляда и пространства»
+const MEASURES_2KL = {
+  id: 'measures-2kl',
+  topic: 'measures',
+  title: 'Время, деньги и меры',
+  subtitle: 'Сначала переведи в одну мерку, потом считай',
+  icon: '⏰',
+  color: '#4a63c9',
+  lessons: MEASURES_LESSONS,
+};
+
 /** Разделы линии в порядке плана подготовки. */
 export const grade2 = [
   KNIGHTS,
@@ -394,6 +406,7 @@ export const grade2 = [
   TRICKS_2KL,
   ARRANGE_2KL,
   SPACE_2KL,
+  MEASURES_2KL,
   // место следующего раздела
   PIGEONHOLE_2KL,
   PARITY_2KL,

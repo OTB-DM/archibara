@@ -26,9 +26,11 @@ export function parseNumber(raw) {
 }
 
 /** Несколько целых чисел из одного поля: через пробел, запятую или точку с запятой. Не числа — null.
- *  Точка перед пробелом — тоже разделитель: iPhone превращает двойной пробел в «. ». */
-export function parseNumbers(raw) {
+ *  Точка перед пробелом — тоже разделитель: iPhone превращает двойной пробел в «. ».
+ *  clock — это время: часы и минуты разделяет ещё и двоеточие, «9:05». */
+export function parseNumbers(raw, clock = false) {
   const parts = String(raw ?? '')
+    .replace(/:/g, clock ? ' ' : ':')
     .replace(/\.(?=\s|$)/g, ' ')
     .split(/[\s,;]+/)
     .filter(Boolean);
@@ -44,20 +46,21 @@ export const triesFor = q => (q.type === 'choice' ? Math.max(1, Math.min(3, q.op
 function plain(q, value) {
   if (q.type === 'number') return String(parseNumber(value));
   if (q.type === 'numbers') {
-    const got = parseNumbers(value);
+    const got = parseNumbers(value, q.clock);
     return String(got && q.anyOrder ? sorted(got) : got);
   }
   return String(value);
 }
 
 /** Правильный ответ так, как его показывают ученику. */
-export const answerText = q => (q.type === 'numbers' ? q.answer.join(' ') : String(q.answer));
+export const answerText = q =>
+  q.type !== 'numbers' ? String(q.answer) : q.clock ? `${q.answer[0]}:${String(q.answer[1]).padStart(2, '0')}` : q.answer.join(' ');
 
 export function isCorrect(q, value) {
   if (q.type === 'choice') return value === q.answer;
   if (q.type === 'number') return parseNumber(value) === q.answer;
   if (q.type === 'numbers') {
-    const got = parseNumbers(value);
+    const got = parseNumbers(value, q.clock);
     if (!got) return false;
     const [a, b] = q.anyOrder ? [sorted(got), sorted(q.answer)] : [got, q.answer];
     return a.length === b.length && a.every((x, i) => x === b[i]);

@@ -63,9 +63,10 @@ export function lessonScreen(root, { session }) {
     const mark = locked ? (ui.fb.ok ? 'right' : 'wrong') : ui.left && session.wasTried(ui.input) ? 'wrong' : '';
     const many = q.type === 'numbers';
     const field = `<input class="num-input ${mark}" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false"
-              placeholder="${many ? 'Числа через пробел' : 'Твой ответ'}" value="${esc(ui.input)}" ${locked ? 'disabled' : ''} />`;
-    // На цифровой клавиатуре iPhone пробела нет, поэтому у ответа из нескольких чисел он есть на экране.
-    return many ? `<div class="num-row">${field}<button class="btn ghost" type="button" data-act="space" ${locked ? 'disabled' : ''}>пробел</button></div>` : field;
+              placeholder="${q.clock ? 'Часы : минуты' : many ? 'Числа через пробел' : 'Твой ответ'}" value="${esc(ui.input)}" ${locked ? 'disabled' : ''} />`;
+    // На цифровой клавиатуре iPhone нет ни пробела, ни двоеточия, поэтому у ответа из нескольких чисел знак есть на экране.
+    const sign = q.clock ? '<button class="btn ghost colon" aria-label="двоеточие"' : '<button class="btn ghost"';
+    return many ? `<div class="num-row">${field}${sign} type="button" data-act="space" ${locked ? 'disabled' : ''}>${q.clock ? ':' : 'пробел'}</button></div>` : field;
   }
 
   function footHtml(q) {
@@ -125,11 +126,11 @@ export function lessonScreen(root, { session }) {
     }
   }
 
-  /** Кнопка «пробел»: вставить пробел на место курсора. */
+  /** Кнопка «пробел» или «:»: вставить знак на место курсора. */
   function addSpace() {
     const input = root.querySelector('.num-input:not([disabled])');
     if (!input) return;
-    input.setRangeText(' ', input.selectionStart, input.selectionEnd, 'end');
+    input.setRangeText(session.view.clock ? ':' : ' ', input.selectionStart, input.selectionEnd, 'end');
     ui.input = input.value;
     input.focus();
   }
@@ -137,7 +138,8 @@ export function lessonScreen(root, { session }) {
   /** Почему ввод — ещё не ответ; '' — можно проверять. Такая проверка попытку не тратит. */
   function inputProblem(q) {
     if (q.type === 'number' && parseNumber(ui.input) === null) return 'Здесь нужно ввести число';
-    if (q.type === 'numbers' && (parseNumbers(ui.input)?.length ?? 0) < 2) return 'Впиши несколько чисел через пробел';
+    if (q.clock && parseNumbers(ui.input, true)?.length !== 2) return 'Впиши часы и минуты через двоеточие';
+    if (q.type === 'numbers' && !q.clock && (parseNumbers(ui.input)?.length ?? 0) < 2) return 'Впиши несколько чисел через пробел';
     if (q.type !== 'choice' && session.wasTried(ui.input)) return 'Такой ответ уже был — он не подошёл';
     return '';
   }
