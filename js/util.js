@@ -45,5 +45,13 @@ export function plural(n, one, few, many) {
   return many;
 }
 
+/** Начало условия одной строкой: без рисунков и разметки, не длиннее n знаков, обрезано по слову.
+ *  Условие — свой HTML из content/, его сущности (&nbsp;, &lt;) остаются как есть: результат — тоже HTML. */
+export function plainStart(html, n = 90) {
+  const text = html.replace(/<(svg|style)\b[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').replace(/ ([.,:;!?…])/g, '$1').trim();
+  if (text.length <= n) return text;
+  return text.slice(0, text.lastIndexOf(' ', n - 1)).replace(/[\s.,:;–—-]+$/, '') + '…';
+}
+
 export const esc = s =>
   String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

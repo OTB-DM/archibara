@@ -48,7 +48,7 @@ const houses = {
     const at = { build: [1, 3, 4][row], stop: 2, ask: 4, all: 5, end: 6 }[p];
     const wrong = bad.at(-1);
     return {
-      at, of: 6, last: p === 'end', key: p === 'stop' || p === 'all',
+      at, of: 6, last: p === 'end', key: p === 'stop' || p === 'all', once: true,
       say: {
         build: again ? ROOF_AGAIN : ['Построим все разные домики, сначала жёлтые. Нажимай на крыши!', 'Теперь голубые. Нажимай на крыши!', 'Верно, столько же! Построй их.'][row],
         stop: 'Жёлтых три, и больше не выйдет: крыш только три!',
@@ -130,7 +130,7 @@ const ride = {
       ? `<div class="sc-counting-album">${column('mom', p !== 'mom')}${p === 'mom' ? '' : p === 'ask' ? numbers([3, 4, 5], bad, 'sc-counting-column ask') : column('dad', p !== 'dad')}</div>`
       : '';
     return {
-      at: { intro: 1, seat: 2, rule: 3, mom: 4, ask: 5, dad: 5, all: 6, end: 7 }[p], of: 7, last: p === 'end', key: p === 'rule' || p === 'all',
+      at: { intro: 1, seat: 2, rule: 3, mom: 4, ask: 5, dad: 5, all: 6, end: 7 }[p], of: 7, last: p === 'end', key: p === 'rule' || p === 'all', once: true,
       say: {
         intro: 'Снимем все разные фото: двое в машине. Водит мама или папа.',
         seat: bad.length ? 'Рядом сядет кто угодно. Проще начать с правила!' : 'С какого места начнём? Нажми на него!',

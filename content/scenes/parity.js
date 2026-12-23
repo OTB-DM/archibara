@@ -170,7 +170,7 @@ const wreath = {
       : step === 6 ? `<div class="sc-parity-mini"><span>${Array.from({ length: LONG }, (_, i) => FLOWERS[kindOf(i)]).join('')}</span><b>А в ряду было 4 и 3</b></div>`
       : count(4, 3);
     return {
-      at: step + 1, of: 7, last: step === 6, key: step === 2 || step === 5, fly,
+      at: step + 1, of: 7, last: step === 6, key: step === 2 || step === 5, fly, once: true,
       say: [
         { daisy: 'Рядом выйдут две ромашки! Возьми василёк.', corn: 'Рядом выйдут два василька! Возьми ромашку.' }[wrong] ?? (n === 3 ? 'Плетём венок: ромашка, василёк\u00a0— по очереди. Какой цветок дальше?' : 'Верно! Плети дальше по очереди.'),
         wrong ? 'Сосчитай ещё раз: сначала ромашки, потом васильки.' : 'Ряд готов! Каких цветов больше?',

@@ -317,7 +317,7 @@ const feast = {
     const tray = `<div class="sc-equalize-tray">${range(DONUTS).map(k => `<span>${k < taken ? '' : placed(`tray-${k}`, DONUT)}</span>`).join('')}</div>`;
     const row = (name, picture, list, n) => `<div class="sc-equalize-share"><span class="who" role="img" aria-label="${name}">${picture}</span>${list.map(plate).join('')}<b>${n}</b></div>`;
     return {
-      at: step + 1, of: 6, last, key: step === 2,
+      at: step + 1, of: 6, last, key: step === 2, once: true,
       say: tie([
         'Великан и гном делят 10 пончиков. Великану — вчетверо больше.',
         { 3: 'Это втрое больше. А нужно вчетверо!', 5: 'Это впятеро больше. А нужно вчетверо!' }[bad.at(-1)] ?? 'У гнома одна тарелка. Сколько таких тарелок великану?',
@@ -395,7 +395,7 @@ const boots = {
     const single = k => `<span class="one ${k < three.length ? '' : step === 2 ? 'glow' : ''}">${k < three.length ? '' : placed(`one-${k}`, BOOT)}</span>`;
     const mat = range(BOOTS / 2).map(k => (split && k >= FOLK ? single(2 * (k - FOLK)) + single(2 * (k - FOLK) + 1) : `<span>${k < two.length ? '' : placed(`pair-${k}`, PAIR)}</span>`));
     return {
-      at: step + 1, of: 7, last: step === 6, key: step === 2 || step === 5,
+      at: step + 1, of: 7, last: step === 6, key: step === 2 || step === 5, once: true,
       say: tie([
         'Пришли 5 чудиков: двуногие и трёхногие. У них 14 сапог.',
         bad.length ? 'У него пара уже есть. Обуй другого!' : 'Две ноги есть у каждого. Раздай сапоги парами: нажимай на чудиков!',

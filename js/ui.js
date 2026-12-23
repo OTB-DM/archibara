@@ -8,7 +8,16 @@ import { toast } from './fx.js';
 const mascotImg = (src, label) =>
   `<img class="mascot-img" src="${src}" alt="${label}" width="96" height="96" draggable="false" />`;
 export const MASCOT = mascotImg('img/mascot.svg', 'Архибара');
+export const MASCOT_JOY = mascotImg('img/mascot-joy.svg', 'Архибара радуется');
 export const MASCOT_HEAD = mascotImg('img/mascot-head.svg', 'Архибара');
+/** Голова в уроке по ходу задачи: think — думает, care — поддерживает после ошибки, joy — радуется.
+ *  Подпись одна: результат ответа диктор и так читает рядом. Рисунки — из tools/mascot.mjs. */
+const MOOD_SRC = { think: 'img/mascot-head-think.svg', care: 'img/mascot-head-care.svg', joy: 'img/mascot-head-joy.svg' };
+export const mascotMood = mood => mascotImg(MOOD_SRC[mood], 'Архибара');
+/** Загрузить настроения заранее: смена картинки в момент ответа не должна мигнуть пустым местом. */
+export function preloadMoods() {
+  for (const src of [...Object.values(MOOD_SRC), 'img/mascot-joy.svg']) new Image().src = src;
+}
 /** Кадка, из которой расплескалась вода, — итог проваленного испытания. */
 export const TUB_EMPTY = mascotImg('img/tub-empty.svg', 'Пустая кадка');
 
@@ -88,6 +97,13 @@ export function openSheet(html, { onClose, cls = '' } = {}) {
 
 export function closeSheets() {
   for (const s of [...sheets]) s.close(true);
+}
+
+/** Закрыть верхнюю шторку — как Esc или нажатие мимо; false — открытых нет. */
+export function closeTopSheet() {
+  const top = [...sheets].at(-1);
+  top?.close();
+  return !!top;
 }
 
 export const sheetOpen = () => sheets.size > 0;

@@ -3,12 +3,15 @@
 import { parseNumber, parseNumbers } from '../session.js';
 import { recordAnswer, finishLesson } from '../store.js';
 import { go } from '../nav.js';
-import { confirmSheet, sheetOpen, drops, MASCOT_HEAD } from '../ui.js';
-import { sfx, toast } from '../fx.js';
+import { confirmSheet, sheetOpen, drops, mascotMood, preloadMoods, MASCOT_JOY } from '../ui.js';
+import { sfx, toast, confetti } from '../fx.js';
+import { pickPraise } from '../praise.js';
 import { shuffle, esc, plural } from '../util.js';
 
 const PRAISE = ['Верно!', 'Эврика!', 'Отлично!', 'Точно!', 'Так держать!', 'Блестяще!', 'В яблочко!'];
 const COMFORT = ['Не совсем…', 'Почти!', 'Давай разберёмся'];
+// Сколько большую похвалу нельзя закрыть: иначе ребёнок закроет её не читая. Укоротить может только тест.
+const { cheer: CHEER } = { cheer: 1500, ...globalThis.__archibaraTimers };
 const COMBO_MARKS = [5, 10, 15, 20];
 const spilledText = left =>
   left ? `Капля пролилась. ${plural(left, 'Осталась', 'Осталось', 'Осталось')} ${left} ${plural(left, 'капля', 'капли', 'капель')}.` : 'Пролилась последняя капля.';
@@ -17,6 +20,11 @@ const anyOf = arr => arr[Math.floor(Math.random() * arr.length)];
 export function lessonScreen(root, { session }) {
   let ui = freshUi();
   let extraCoins = 0; // монеты за задачи, которые ушли из «работы над ошибками»: они уже начислены
+
+  const cheers = []; // какие большие похвалы в этом занятии уже были
+  let cheer = null; // большая похвала на экране
+  let cheerTimer = 0; // пока идёт, закрыть её нельзя
+  let lockedTill = 0; // второй тап после закрытия не должен попасть в «Дальше»
 
   function freshUi() {
     const q = session.view;
@@ -42,7 +50,7 @@ export function lessonScreen(root, { session }) {
     }
     return `
       <header class="lesson-top">
-        <button class="icon-btn" data-act="quit" aria-label="Выйти из урока">✕</button>
+        <button class="icon-btn" data-act="quit" data-back aria-label="Выйти из урока">✕</button>
         <div class="bar"><div class="bar-fill" style="width:${Math.round(session.progress * 100)}%"></div></div>
         ${side}
       </header>`;
@@ -106,7 +114,7 @@ export function lessonScreen(root, { session }) {
             : ''
         }
         <div class="question">
-          <div class="mascot">${MASCOT_HEAD}</div>
+          <div class="mascot">${mascotMood(ui.fb ? (ui.fb.ok ? 'joy' : 'care') : ui.left ? 'care' : 'think')}</div>
           <div class="bubble">${q.q}</div>
         </div>
         ${session.item.task.written ? '<p class="written-note"><span aria-hidden="true">✍️</span><span>Реши письменно, с обоснованием: сначала на листе, потом впиши ответ.</span></p>' : ''}
@@ -165,12 +173,18 @@ export function lessonScreen(root, { session }) {
       return;
     }
     const r = session.answer(q.type === 'choice' ? ui.options[ui.selected] : ui.input);
+    let gone = false;
+    let mastered = '';
     if (r.record) {
       const coins = recordAnswer({ ...r.record, review: session.kind === 'review' });
       extraCoins += coins;
-      if (coins) toast(`Задача усвоена! +${coins} ${plural(coins, 'монета', 'монеты', 'монет')}`);
+      gone = coins > 0; // монету даёт только задача, ушедшая из очереди насовсем
+      if (coins) mastered = `Задача усвоена! +${coins} ${plural(coins, 'монета', 'монеты', 'монет')}`;
     }
-    sfx(r.ok ? 'ok' : 'bad');
+    const praise = pickPraise({ kind: session.kind, feat: r.feat, gone, given: cheers });
+    // на большой похвале это отметка: всплывашка легла бы на рисунок
+    if (mastered && !praise?.slot) toast(mastered);
+    sfx(praise?.slot ? 'win' : r.ok ? 'ok' : 'bad');
     if (r.retry) {
       ui.left = r.left;
       ui.selected = null;
@@ -178,14 +192,52 @@ export function lessonScreen(root, { session }) {
       root.querySelector('.retry-note').scrollIntoView({ block: 'nearest' });
       return;
     }
-    ui.fb = { ...r, title: anyOf(r.ok ? PRAISE : COMFORT) };
-    if (r.ok && COMBO_MARKS.includes(r.combo)) toast(`🔥 ${r.combo} подряд!`);
+    ui.fb = { ...r, title: praise?.title ?? anyOf(r.ok ? PRAISE : COMFORT) };
+    if (r.ok && !praise?.slot && COMBO_MARKS.includes(r.combo)) toast(`🔥 ${r.combo} подряд!`);
     render();
     root.querySelector('.lesson-foot').scrollIntoView({ block: 'end', behavior: 'smooth' });
+    if (praise?.slot) openCheer({ ...praise, chips: mastered ? [mastered, ...praise.chips] : praise.chips }, r.gained);
+  }
+
+  /** Большая похвала поверх урока. Под ней остаётся разбор задачи: к нему ребёнок вернётся, закрыв похвалу. */
+  function openCheer({ slot, title, text, chips }, gained) {
+    cheers.push(slot);
+    cheer = document.createElement('div');
+    cheer.className = 'cheer';
+    cheer.setAttribute('role', 'dialog');
+    cheer.setAttribute('aria-modal', 'true');
+    cheer.setAttribute('aria-labelledby', 'cheer-title');
+    cheer.setAttribute('aria-describedby', 'cheer-text');
+    cheer.style.setProperty('--hold', `${CHEER}ms`);
+    cheer.innerHTML = `
+      <div class="cheer-rays" aria-hidden="true"></div>
+      <div class="cheer-card">
+        <div class="cheer-mascot">${MASCOT_JOY}</div>
+        <h2 id="cheer-title">${title}</h2>
+        <p id="cheer-text">${text}</p>
+        <div class="cheer-chips">${chips.map(c => `<span>${c}</span>`).join('')}<span class="xp">+${gained} XP</span></div>
+        <button class="btn big" data-act="cheer" aria-disabled="true">Ура, дальше!</button>
+      </div>`;
+    root.append(cheer);
+    const button = cheer.querySelector('.btn');
+    cheerTimer = setTimeout(() => {
+      cheerTimer = 0;
+      cheer.classList.add('ready');
+      button.removeAttribute('aria-disabled');
+    }, CHEER);
+    button.focus({ preventScroll: true });
+    confetti();
+  }
+  function closeCheer() {
+    if (cheerTimer) return;
+    cheer.remove();
+    cheer = null;
+    lockedTill = performance.now() + Math.min(CHEER, 350);
+    root.querySelector('[data-act="next"]').focus({ preventScroll: true });
   }
 
   function next() {
-    if (!ui.fb) return;
+    if (!ui.fb || performance.now() < lockedTill) return;
     if (session.next() !== 'active') {
       const summary = session.summary();
       const reward = finishLesson(summary);
@@ -217,6 +269,7 @@ export function lessonScreen(root, { session }) {
   }
 
   root.onclick = e => {
+    if (cheer) return closeCheer();
     const opt = e.target.closest('[data-opt]');
     if (opt) return select(Number(opt.dataset.opt));
     const act = e.target.closest('[data-act]')?.dataset.act;
@@ -236,6 +289,13 @@ export function lessonScreen(root, { session }) {
 
   // Клавиатура: Enter — проверить / дальше, цифры 1–9 — выбрать вариант.
   const onKey = e => {
+    if (e.key === 'Enter' && e.repeat) e.preventDefault(); // удержанный Enter нажимал бы кнопку в фокусе без конца
+    if (cheer) {
+      if (!['Enter', ' ', 'Escape', 'Tab'].includes(e.key)) return;
+      e.preventDefault(); // и фокус не уходит под похвалу
+      if (e.key !== 'Tab' && !e.repeat) closeCheer();
+      return;
+    }
     if (sheetOpen() || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -248,7 +308,11 @@ export function lessonScreen(root, { session }) {
   };
   document.addEventListener('keydown', onKey);
 
+  preloadMoods();
   render();
   window.scrollTo(0, 0); // фокус в поле прокручивает страницу: условие читают с начала
-  return () => document.removeEventListener('keydown', onKey);
+  return () => {
+    clearTimeout(cheerTimer);
+    document.removeEventListener('keydown', onKey);
+  };
 }

@@ -3,6 +3,7 @@ import { state, watchOtherTabs } from './store.js';
 import { FEATURES } from './edition.js';
 import { watchUpdates } from './offline.js';
 import { sheetOpen, onSheetsClosed } from './ui.js';
+import { watchBack } from './back.js';
 import { welcomeScreen } from './screens/welcome.js';
 import { homeScreen } from './screens/home.js';
 import { sceneScreen } from './screens/scene.js';
@@ -59,6 +60,7 @@ document.addEventListener('visibilitychange', redraw);
 onSheetsClosed(redraw);
 
 go(state.name ? 'home' : 'welcome');
+watchBack();
 
 // Офлайн и обновления — только версия для класса (дома service worker не появляется никогда).
 if (FEATURES.serviceWorker) watchUpdates();

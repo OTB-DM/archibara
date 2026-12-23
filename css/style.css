@@ -798,6 +798,16 @@ p {
   text-transform: uppercase;
   margin-bottom: 4px;
 }
+/* крестик длинного окна: остаётся в углу при прокрутке */
+.sheet-x {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  float: right;
+  margin: -8px -6px 4px 10px;
+  border-radius: 50%;
+  background: var(--line);
+}
 .sheet-stars {
   font-size: 26px;
   margin-top: 8px;
@@ -5956,6 +5966,16 @@ button.sc-parity-row {
   font-size: 48px;
   line-height: 1;
 }
+/* В уроке голова крупнее, чем в карточках: по лицу видно, думает Архибара, поддерживает или радуется. */
+.screen-lesson .question .mascot {
+  font-size: 68px;
+}
+/* Больше 48 нельзя: на 320 рисунок в разборе arr2-03 сжимается, и надпись мельче 10 точек. */
+@media (max-width: 359px) {
+  .screen-lesson .question .mascot {
+    font-size: 48px;
+  }
+}
 .bubble {
   position: relative;
   flex: 1;
@@ -6211,6 +6231,8 @@ button.sc-parity-row {
 }
 .fb-xp {
   margin-left: auto;
+  flex: none;
+  white-space: nowrap;
   padding: 2px 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.7);
@@ -6237,7 +6259,135 @@ button.sc-parity-row {
   opacity: 0.85;
 }
 
+/* ---------- большая похвала ---------- */
+
+.cheer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  overflow: auto;
+  background: #3f28ab;
+  color: #fff;
+  text-align: center;
+  cursor: pointer;
+  animation: scene-dim 0.2s;
+}
+.cheer-rays {
+  position: fixed;
+  left: 50%;
+  top: 40%;
+  width: 240vmax;
+  height: 240vmax;
+  margin: -120vmax;
+  background: repeating-conic-gradient(#4a31bf 0 10deg, #3f28ab 10deg 20deg);
+  animation: cheer-turn 90s linear infinite;
+}
+.cheer-card {
+  position: relative;
+  width: min(100%, 420px);
+  margin: auto;
+  padding: 20px 20px 28px;
+}
+.cheer-mascot {
+  font-size: min(280px, 40vh);
+  line-height: 1;
+  animation: scene-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.cheer h2 {
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1.12;
+}
+.cheer p {
+  margin: 10px 0 16px;
+  font-size: 18px;
+}
+.cheer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.cheer-chips span {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--brand-d);
+  font-size: 16px;
+  font-weight: 800;
+}
+.cheer-chips .xp,
+.cheer .btn {
+  background: var(--gold);
+  color: #472b00;
+}
+.cheer .btn {
+  width: 100%;
+  box-shadow: 0 4px 0 var(--gold-d);
+}
+/* Пока похвалу нельзя закрыть, кнопка заполняется цветом — как у главной реплики в карточках */
+.cheer:not(.ready),
+.cheer:not(.ready) .btn {
+  cursor: default;
+}
+.cheer:not(.ready) .btn {
+  background: linear-gradient(var(--gold), var(--gold)) left / 100% 100% no-repeat #b9b3cc;
+  transform: none;
+  filter: none;
+  animation: scene-fill var(--hold) linear;
+}
+@media (max-height: 560px) {
+  .cheer-card {
+    padding: 8px 16px 14px;
+  }
+  .cheer-mascot {
+    font-size: 30vh;
+  }
+  .cheer h2 {
+    font-size: 26px;
+  }
+  .cheer p {
+    margin: 4px 0 8px;
+    font-size: 16px;
+  }
+  .cheer-chips {
+    margin-bottom: 10px;
+  }
+}
+@keyframes cheer-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cheer,
+  .cheer-rays,
+  .cheer-mascot {
+    animation: none;
+  }
+  .cheer:not(.ready) .btn {
+    background: #b9b3cc;
+  }
+}
+
 /* ---------- итог ---------- */
+
+.hardest {
+  width: 100%;
+  max-width: 440px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--gold-l);
+  text-align: left;
+}
+.hardest small {
+  display: block;
+  color: #7a4a00;
+  font-size: 14px;
+  font-weight: 700;
+}
 
 .result,
 .welcome {
@@ -6258,6 +6408,14 @@ button.sc-parity-row {
 }
 .welcome-mascot {
   font-size: 132px;
+}
+.result-mascot {
+  font-size: 140px;
+}
+@media (max-height: 700px) {
+  .result-mascot {
+    font-size: 104px;
+  }
 }
 .result h1,
 .welcome h1 {

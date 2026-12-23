@@ -181,6 +181,7 @@ function openLesson(track, l) {
 function showTheory(u, then) {
   const sheet = openSheet(
     `
+    <button class="icon-btn sheet-x" data-close aria-label="Закрыть">✕</button>
     <div class="sheet-kicker" style="color:${u.color}">${hasScenes(u) ? 'Теория для родителей' : 'Теория'} · Раздел ${u.no}</div>
     <h3>${u.icon} ${esc(u.title)}</h3>
     <div class="theory">${u.theory}</div>

@@ -11,6 +11,7 @@ export const XP = {
   stepHinted: 2,
   stepSecond: 2,
   stepThird: 1,
+  hard: 5, // надбавка за решённую задачу 3-го уровня, с любой попытки; в «по шагам» — один раз, в конце
   lessonBonus: 10,
   bossBonus: 30,
   perfectBonus: 5,
@@ -93,6 +94,10 @@ export class Session {
     this.startedAt = Date.now();
     this.state = this.total ? 'active' : 'finished';
     this.pending = null;
+    // Самая трудная задача урока: в большинстве уроков 3-го уровня нет, тогда это последняя 2-го — если были и легче.
+    const levels = this.queue.map(it => it.task.level ?? 1);
+    this.peak = kind === 'lesson' && Math.max(...levels) === 2 && levels.includes(1) ? this.queue[levels.lastIndexOf(2)] : null;
+    this.hardest = null; // самая трудная из решённых (2-й уровень и выше, при равенстве — последняя): { level, q }
   }
 
   get item() {
@@ -125,6 +130,7 @@ export class Session {
     const it = this.item;
     const hints = this.view?.hints ?? [];
     if (!it || it.hintIdx >= hints.length) return null;
+    it.hinted = true; // hintIdx обнуляется на каждом шаге, а «без подсказок» — про всю задачу
     return hints[it.hintIdx++];
   }
 
@@ -138,6 +144,7 @@ export class Session {
    * `retry` — неверно, но попытки остались (`left`): вопрос тот же, ответ и разбор не раскрываются, next() не нужен.
    * `record` заполнен, только когда результат надо записать в статистику
    * (первая попытка задачи; для задач по шагам — после последнего шага).
+   * `feat` заполнен, когда задача решена целиком и ни один ответ не раскрыт: по нему js/praise.js выбирает похвалу.
    */
   answer(value) {
     if (this.state !== 'active' || this.pending || this.wasTried(value)) return null;
@@ -189,11 +196,20 @@ export class Session {
       }
     }
 
+    let feat = null;
+    if (ok && finishItem && !it.unsolved) {
+      const level = it.task.level ?? 1;
+      if (level === 3) gained += XP.hard;
+      feat = { level, peak: it === this.peak, retried: isSteps ? it.stepFail : !first, hinted: !!it.hinted, choice: it.task.type === 'choice' };
+      if (level > 1 && level >= (this.hardest?.level ?? 0)) this.hardest = { level, q: it.task.q };
+    }
+
     this.xp += gained;
     if (!retry) this.pending = { advanceStep: !finishItem };
     return {
       ok,
       gained,
+      feat,
       record,
       retry,
       left,
@@ -245,6 +261,7 @@ export class Session {
       total: this.total,
       accuracy: this.total ? Math.round((100 * this.firstTryOk) / this.total) : 0,
       maxCombo: this.maxCombo,
+      hardest: this.hardest?.q ?? null,
       seconds: Math.round((Date.now() - this.startedAt) / 1000),
     };
   }

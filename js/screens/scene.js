@@ -11,7 +11,8 @@ import { esc } from '../util.js';
 
 // Пауза после смены реплики: быстрый второй тап не перескакивает экран. Укоротить её может только тест.
 // HOLD — сколько главную реплику нельзя закрыть: иначе ребёнок закроет её не читая.
-const { scene: PAUSE, flight: FLIGHT, hold: HOLD } = { scene: 700, flight: 600, hold: 3000, ...globalThis.__archibaraTimers };
+// AGAIN — сколько не считается повторный тап по тому же предмету там, где повтор — ошибка (once).
+const { scene: PAUSE, flight: FLIGHT, hold: HOLD, again: AGAIN } = { scene: 700, flight: 600, hold: 3000, again: 500, ...globalThis.__archibaraTimers };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function sceneScreen(root, { lesson }) {
@@ -20,6 +21,7 @@ export function sceneScreen(root, { lesson }) {
   let now = scene.start();
   let shown = null; // что сейчас на экране
   let lockedTill = 0;
+  let tapped = { act: null, till: 0 }; // последний сделанный ход
   let keyTimer = 0; // главная реплика ждёт, пока предмет долетит, а потом — пока её прочтут
   let keyOpen = null; // главная реплика на экране
 
@@ -27,7 +29,7 @@ export function sceneScreen(root, { lesson }) {
   root.style.setProperty('--c', color);
   root.innerHTML = `
     <header class="lesson-top">
-      <button class="icon-btn" data-scene="quit" aria-label="Выйти из урока">✕</button>
+      <button class="icon-btn" data-scene="quit" data-back aria-label="Выйти из урока">✕</button>
       <div class="bar"><div class="bar-fill"></div></div>
       ${sceneSeen(lesson.id) ? '<button class="link scene-skip" data-scene="skip">Пропустить</button>' : ''}
     </header>
@@ -150,8 +152,11 @@ export function sceneScreen(root, { lesson }) {
       sfx('tap');
       return toTasks();
     }
+    // палец сработал дважды: реплика та же, паузы нет, и второй тап вышел бы ошибкой, которой ребёнок не делал
+    if (shown.once && act === tapped.act && performance.now() < tapped.till) return;
     const after = scene.next(now, act);
     if (!after) return;
+    tapped = { act, till: performance.now() + AGAIN };
     now = after;
     sfx('tap');
     draw();

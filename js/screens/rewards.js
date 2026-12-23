@@ -61,7 +61,7 @@ export function rewardsScreen(root, { pin } = {}) {
 
   root.innerHTML = `
     <header class="paper-top">
-      <button class="icon-btn" data-act="back" aria-label="Назад">←</button>
+      <button class="icon-btn" data-act="back" data-back aria-label="Назад">←</button>
       <div class="paper-top-title">Награды и цены</div>
     </header>
     <main class="page">

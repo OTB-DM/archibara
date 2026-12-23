@@ -3,9 +3,9 @@
 import { go } from '../nav.js';
 import { startLesson, startReview, dueCount, lessonById, currentTrack } from '../flow.js';
 import { hasScenes } from '../../content/scenes.js';
-import { stars, MASCOT, TUB_EMPTY, COIN } from '../ui.js';
+import { stars, MASCOT, MASCOT_JOY, TUB_EMPTY, COIN } from '../ui.js';
 import { sfx, confetti } from '../fx.js';
-import { plural } from '../util.js';
+import { plural, plainStart } from '../util.js';
 
 export function resultScreen(root, { summary: s, reward: r }) {
   const failed = !s.passed;
@@ -40,10 +40,11 @@ export function resultScreen(root, { summary: s, reward: r }) {
 
   root.innerHTML = `
     <main class="result ${failed ? 'failed' : ''}">
-      <div class="result-mascot">${failed ? TUB_EMPTY : s.kind === 'boss' ? '🏆' : MASCOT}</div>
+      <div class="result-mascot">${failed ? TUB_EMPTY : s.kind === 'review' && !s.solved ? MASCOT : MASCOT_JOY}</div>
       <h1>${title}</h1>
       ${!failed && s.kind === 'lesson' ? `<div class="result-stars">${stars(s.stars)}</div>` : ''}
       <p class="muted">${subtitle}</p>
+      ${s.hardest ? `<div class="hardest"><small>Самая трудная из решённых</small><b>${plainStart(s.hardest)}</b></div>` : ''}
       <div class="tiles">
         <div class="tile xp"><span>Очки</span><b>+${s.xp} XP</b></div>
         <div class="tile acc"><span>Точность</span><b>${s.accuracy}%</b></div>

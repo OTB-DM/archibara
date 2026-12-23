@@ -237,7 +237,7 @@ function cardView(root, { week, card, no }) {
     const rec = record(card.key);
     root.innerHTML = `
       <header class="paper-top">
-        <button class="icon-btn" data-act="back" aria-label="К списку задач">←</button>
+        <button class="icon-btn" data-act="back" data-back aria-label="К списку задач">←</button>
         <div class="paper-top-title">Неделя ${weekNo(week)} · Задача ${no}</div>
       </header>
       <main class="page paper-page">
@@ -474,7 +474,7 @@ export function parentScreen(root, { pin } = {}) {
 
   root.innerHTML = `
     <header class="paper-top">
-      <button class="icon-btn" data-act="back" aria-label="К списку задач">←</button>
+      <button class="icon-btn" data-act="back" data-back aria-label="К списку задач">←</button>
       <div class="paper-top-title">Проверка родителя</div>
     </header>
     <main class="page">

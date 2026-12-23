@@ -74,7 +74,7 @@ function listView(root, { pin, from }) {
 
   root.innerHTML = `
     <header class="paper-top">
-      <button class="icon-btn" data-act="back" aria-label="Назад">←</button>
+      <button class="icon-btn" data-act="back" data-back aria-label="Назад">←</button>
       <div class="paper-top-title">Журнал проб</div>
     </header>
     <main class="page">
@@ -212,7 +212,7 @@ function formView(root, trial, { pin, from }) {
 
   root.innerHTML = `
     <header class="paper-top">
-      <button class="icon-btn" data-act="back" aria-label="К журналу">←</button>
+      <button class="icon-btn" data-act="back" data-back aria-label="К журналу">←</button>
       <div class="paper-top-title">${esc(trial.title)}</div>
     </header>
     <main class="page jform">

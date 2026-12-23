@@ -15,7 +15,7 @@
 //   переход по странице (открытие сайта, ярлык на телефоне) — index.html из кэша.
 // FILES — ровно перечень сборки без sw.js (FILES в tools/dist.mjs): npm run dist сверяет и откажет, если нет.
 
-const BUILD = '5b8e4e06de4b';
+const BUILD = 'e5f2a5ba9e92';
 const PREFIX = 'archibara-class-';
 const CACHE = PREFIX + BUILD;
 const BASE = new URL('./', self.location).href;
@@ -29,8 +29,8 @@ const FILES = [
   'content/topics/numbers.js', 'content/topics/parity.js', 'content/topics/patterns.js',
   'content/topics/pigeonhole.js', 'content/topics/sets.js', 'content/trials.js', 'css/style.css', 'icon.svg',
   'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png', 'img/icon-maskable-512.png',
-  'img/mascot-head.svg', 'img/mascot.svg', 'img/tub-empty.svg', 'index.html', 'js/app.js', 'js/edition.js', 'js/flow.js', 'js/fx.js',
-  'js/journal.js', 'js/nav.js', 'js/offline.js', 'js/paper.js', 'js/screens/home.js', 'js/screens/journal.js',
+  'img/mascot-head-care.svg', 'img/mascot-head-joy.svg', 'img/mascot-head-think.svg', 'img/mascot-head.svg', 'img/mascot-joy.svg', 'img/mascot.svg', 'img/tub-empty.svg', 'index.html', 'js/app.js', 'js/back.js', 'js/edition.js', 'js/flow.js', 'js/fx.js',
+  'js/journal.js', 'js/nav.js', 'js/offline.js', 'js/paper.js', 'js/praise.js', 'js/screens/home.js', 'js/screens/journal.js',
   'js/screens/lesson.js', 'js/screens/paper.js', 'js/screens/profile.js', 'js/screens/result.js',
   'js/screens/rewards.js', 'js/screens/scene.js', 'js/screens/shop.js', 'js/screens/welcome.js', 'js/session.js', 'js/store.js', 'js/ui.js',
   'js/util.js', 'manifest.webmanifest',
