@@ -4,6 +4,12 @@ import { state, currentStreak, practicedToday, importData, workshopNow } from '.
 import { toast } from './fx.js';
 import { plural } from './util.js';
 
+/** Ставить ли курсор в поле ответа при отрисовке экрана. На телефоне и планшете — нет: выехавшая клавиатура
+ *  закрывает условие, её открывает нажатие на поле. typing — поле уже было в фокусе (ошибка, подсказка): ввод продолжается. */
+export const focusAnswer = typing => typing || !matchMedia('(pointer: coarse)').matches;
+/** Ребёнок сейчас в поле ответа. Спрашивать до перерисовки: она заменяет поле новым. */
+export const typingAnswer = () => !!document.activeElement?.matches('.num-input');
+
 /** Талисман — капибара Архибара, Архимед в кадке. Картинки, а не встроенный SVG: у рисунка свои id
  *  градиентов, а на главной два талисмана сразу. Размер задаёт font-size контейнера (1em). */
 const mascotImg = (src, label) =>

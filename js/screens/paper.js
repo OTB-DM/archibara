@@ -9,7 +9,7 @@ import { TRIES, openWeeks, nextWeek, pendingCount, findCard, checkAnswer, cardIm
 import { doneCount } from '../journal.js';
 import { parseNumber } from '../session.js';
 import { go } from '../nav.js';
-import { topbar, tabbar, openSheet, confirmSheet } from '../ui.js';
+import { topbar, tabbar, openSheet, confirmSheet, focusAnswer, typingAnswer } from '../ui.js';
 import { toast, sfx } from '../fx.js';
 import { esc, plural } from '../util.js';
 
@@ -235,6 +235,7 @@ function cardView(root, { week, card, no }) {
 
   function draw() {
     const rec = record(card.key);
+    const typing = typingAnswer();
     root.innerHTML = `
       <header class="paper-top">
         <button class="icon-btn" data-act="back" data-back aria-label="К списку задач">←</button>
@@ -259,7 +260,7 @@ function cardView(root, { week, card, no }) {
       input.onkeydown = e => {
         if (e.key === 'Enter') submit();
       };
-      input.focus();
+      if (focusAnswer(typing)) input.focus();
     }
   }
 

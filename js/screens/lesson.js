@@ -4,7 +4,7 @@ import { parseNumber, parseNumbers } from '../session.js';
 import { recordAnswer, finishLesson } from '../store.js';
 import { ensureQuests } from '../flow.js';
 import { go } from '../nav.js';
-import { confirmSheet, sheetOpen, drops, mascotMood, preloadMoods, MASCOT_JOY } from '../ui.js';
+import { confirmSheet, sheetOpen, drops, mascotMood, preloadMoods, focusAnswer, typingAnswer, MASCOT_JOY } from '../ui.js';
 import { sfx, toast, confetti } from '../fx.js';
 import { pickPraise } from '../praise.js';
 import { shuffle, esc, plural } from '../util.js';
@@ -105,6 +105,7 @@ export function lessonScreen(root, { session }) {
 
   function render() {
     const q = session.view;
+    const typing = typingAnswer();
     root.innerHTML = `
       ${topHtml()}
       <main class="lesson-body">
@@ -126,10 +127,12 @@ export function lessonScreen(root, { session }) {
       ${footHtml(q)}`;
     const input = root.querySelector('.num-input:not([disabled])');
     if (input) {
-      input.focus();
-      // Неверное число выделено: новая цифра его заменит. Несколько чисел не выделяем — «пробел» стёр бы всё.
-      const replace = q.type === 'number' && session.wasTried(ui.input);
-      input.setSelectionRange(replace ? 0 : input.value.length, input.value.length);
+      if (focusAnswer(typing)) {
+        input.focus();
+        // Неверное число выделено: новая цифра его заменит. Несколько чисел не выделяем — «пробел» стёр бы всё.
+        const replace = q.type === 'number' && session.wasTried(ui.input);
+        input.setSelectionRange(replace ? 0 : input.value.length, input.value.length);
+      }
       // mousedown отменяется, чтобы поле не теряло фокус: иначе на телефоне закроется клавиатура.
       root.querySelectorAll('[data-act="space"], [data-act="check"], [data-act="hint"]').forEach(b => (b.onmousedown = e => e.preventDefault()));
     }
