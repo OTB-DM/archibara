@@ -4,6 +4,7 @@
 import { todayStr, addDays } from './util.js';
 import { isComplete, entryProblem, rowOf } from './journal.js';
 import { STORAGE_KEY, FEATURES } from './edition.js';
+import { PARTS, countGot, overview, readWorkshop } from './workshop.js';
 
 const KEY = STORAGE_KEY; // у каждого издания свой (js/edition.js)
 
@@ -46,8 +47,11 @@ const fresh = () => ({
   // paid — id проб, за которые очки уже начислены: удаление записи их не возвращает. Баллы не хранятся.
   journal: { trials: {}, paid: [] },
   // Награды от родителей (FEATURES.parentRewards): null — список ещё не заполняли (магазин показывает
-  // начальный список издания), иначе [{ id, icon, title, price }]. Последний ключ — см. выше.
+  // начальный список издания), иначе [{ id, icon, title, price }].
   rewards: null,
+  // Мастерская: from — сколько уроков было пройдено, когда она появилась; on — поставленные детали. Остальное
+  // считается (js/workshop.js). Последний ключ — см. выше.
+  workshop: { from: 0, on: [] },
 });
 
 const NESTED = ['streak', 'settings', 'stats', 'paper', 'journal'];
@@ -57,6 +61,7 @@ function merge(base, saved) {
   for (const k of NESTED) out[k] = { ...base[k], ...(saved[k] ?? {}) };
   // покупки из файла — чужие данные: только список объектов, иначе магазин падает, а покупка списывает монеты впустую
   out.purchases = Array.isArray(out.purchases) ? out.purchases.filter(p => p && typeof p === 'object' && !Array.isArray(p)) : [];
+  out.workshop = readWorkshop(saved.workshop, Object.keys(out.lessons ?? {}).length);
   return out;
 }
 
@@ -122,6 +127,17 @@ export function isUnlocked(id, order) {
   if (state.settings.unlockAll || isDone(id)) return true;
   const i = order.indexOf(id);
   return i <= 0 || isDone(order[i - 1]);
+}
+
+// ---------- мастерская ----------
+const lessonsDone = () => Object.keys(state.lessons).length;
+export const workshopNow = () => overview(state.workshop, lessonsDone());
+/** Поставить деталь на место. Ещё не полученная или уже поставленная — ничего не меняет. */
+export function placePart(key) {
+  if (!workshopNow().waiting.some(p => p.key === key)) return false;
+  state.workshop.on.push(key);
+  save();
+  return true;
 }
 
 export function dueReview() {
@@ -243,6 +259,7 @@ export function finishLesson(sum) {
   const today = todayStr();
   const goalBefore = todayXp() >= state.dailyGoal;
   const streakBefore = currentStreak();
+  const partsBefore = countGot(state.workshop, lessonsDone());
   let coins = 0;
   const before = sum.kind === 'lesson' || sum.kind === 'boss' ? state.lessons[sum.lessonId] : undefined;
   const practice = before?.stars === 3;
@@ -287,7 +304,9 @@ export function finishLesson(sum) {
   save();
 
   const streak = currentStreak();
-  return { coins, practice, goalReached, newAchievements, streak, streakGrew: streak > streakBefore };
+  // за новый урок — деталь мастерской; повтор и провал число пройденных уроков не меняют
+  const part = countGot(state.workshop, lessonsDone()) > partsBefore ? PARTS[partsBefore] : null;
+  return { coins, part, practice, goalReached, newAchievements, streak, streakGrew: streak > streakBefore };
 }
 
 // ---------- письменные задачи ----------

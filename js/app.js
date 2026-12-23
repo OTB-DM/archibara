@@ -14,6 +14,7 @@ import { shopScreen } from './screens/shop.js';
 import { paperScreen, parentScreen } from './screens/paper.js';
 import { journalScreen } from './screens/journal.js';
 import { rewardsScreen } from './screens/rewards.js';
+import { workshopScreen } from './screens/workshop.js';
 
 initNav(document.getElementById('app'), {
   welcome: welcomeScreen,
@@ -23,6 +24,7 @@ initNav(document.getElementById('app'), {
   result: resultScreen,
   profile: profileScreen,
   shop: shopScreen,
+  workshop: workshopScreen,
   // письменная часть и журнал проб — только в домашнем издании (js/edition.js)
   ...(FEATURES.paper && {
     paper: paperScreen,
@@ -44,7 +46,7 @@ document.addEventListener('click', e => {
 // карточка письменной задачи и форма пробы не трогаются: набранное в них живёт вне состояния.
 // Скрытая вкладка перерисуется, когда на неё вернутся, открытая шторка — когда её закроют.
 // Здесь нельзя вызывать save(): вкладки отвечали бы друг другу без конца.
-const LISTS = ['home', 'profile', 'shop', 'parent', 'rewards'];
+const LISTS = ['home', 'profile', 'shop', 'workshop', 'parent', 'rewards'];
 const isList = s => !!s && (LISTS.includes(s.name) || (s.name === 'paper' && !s.params?.key) || (s.name === 'journal' && !s.params?.trial));
 let stale = false;
 function redraw() {

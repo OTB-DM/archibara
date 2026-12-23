@@ -6,6 +6,7 @@ import { hasScenes } from '../../content/scenes.js';
 import { stars, MASCOT, MASCOT_JOY, TUB_EMPTY, COIN } from '../ui.js';
 import { sfx, confetti } from '../fx.js';
 import { plural, plainStart } from '../util.js';
+import { MECHS, drawings } from '../workshop.js';
 
 export function resultScreen(root, { summary: s, reward: r }) {
   const failed = !s.passed;
@@ -51,6 +52,15 @@ export function resultScreen(root, { summary: s, reward: r }) {
         <div class="tile time"><span>Время</span><b>${time}</b></div>
       </div>
       <div class="perks">${perks.join('')}</div>
+      ${
+        r.part
+          ? `<button class="part-card" data-go="workshop">
+               <span class="part-card-pic" aria-hidden="true"></span>
+               <span><small>Новая деталь</small><b>${r.part.name}</b><small>${MECHS.find(m => m.id === r.part.mech).name}: ${r.part.n} из ${r.part.of}</small></span>
+               <span class="part-card-go">В мастерскую ›</span>
+             </button>`
+          : ''
+      }
       <div class="result-actions ${failed ? 'pair' : ''}">
         ${
           failed
@@ -61,6 +71,13 @@ export function resultScreen(root, { summary: s, reward: r }) {
       </div>
     </main>`;
 
+  // рисунок детали грузится отдельно: место под него занято, а без рисунка карточка тоже понятна
+  const pic = root.querySelector('.part-card-pic');
+  if (pic)
+    drawings()
+      .then(M => void (pic.innerHTML = M.picture(M.MECHANISMS.find(m => m.id === r.part.mech), { view: r.part.id })))
+      .catch(() => {});
+
   root.onclick = e => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'home') go('home');
@@ -69,7 +86,8 @@ export function resultScreen(root, { summary: s, reward: r }) {
   };
 
   const onKey = e => {
-    if (e.key === 'Enter' && !e.repeat) {
+    // Enter на карточке детали открывает мастерскую, а не карту
+    if (e.key === 'Enter' && !e.repeat && !e.target.closest?.('.part-card')) {
       e.preventDefault();
       failed ? startLesson(lessonById(s.lessonId)) : go('home');
     }

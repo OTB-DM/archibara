@@ -1,7 +1,8 @@
 // Общие кусочки интерфейса: талисман, шапка, нижняя панель, всплывающие «шторки», загрузка файла прогресса.
 
-import { state, currentStreak, practicedToday, importData } from './store.js';
+import { state, currentStreak, practicedToday, importData, workshopNow } from './store.js';
 import { toast } from './fx.js';
+import { plural } from './util.js';
 
 /** Талисман — капибара Архибара, Архимед в кадке. Картинки, а не встроенный SVG: у рисунка свои id
  *  градиентов, а на главной два талисмана сразу. Размер задаёт font-size контейнера (1em). */
@@ -9,14 +10,13 @@ const mascotImg = (src, label) =>
   `<img class="mascot-img" src="${src}" alt="${label}" width="96" height="96" draggable="false" />`;
 export const MASCOT = mascotImg('img/mascot.svg', 'Архибара');
 export const MASCOT_JOY = mascotImg('img/mascot-joy.svg', 'Архибара радуется');
-export const MASCOT_HEAD = mascotImg('img/mascot-head.svg', 'Архибара');
-/** Голова в уроке по ходу задачи: think — думает, care — поддерживает после ошибки, joy — радуется.
+/** Архибара в уроке по ходу задачи: think — думает, care — поддерживает после ошибки, joy — радуется.
  *  Подпись одна: результат ответа диктор и так читает рядом. Рисунки — из tools/mascot.mjs. */
-const MOOD_SRC = { think: 'img/mascot-head-think.svg', care: 'img/mascot-head-care.svg', joy: 'img/mascot-head-joy.svg' };
+const MOOD_SRC = { think: 'img/mascot-think.svg', care: 'img/mascot-care.svg', joy: 'img/mascot-joy.svg' };
 export const mascotMood = mood => mascotImg(MOOD_SRC[mood], 'Архибара');
 /** Загрузить настроения заранее: смена картинки в момент ответа не должна мигнуть пустым местом. */
 export function preloadMoods() {
-  for (const src of [...Object.values(MOOD_SRC), 'img/mascot-joy.svg']) new Image().src = src;
+  for (const src of Object.values(MOOD_SRC)) new Image().src = src;
 }
 /** Кадка, из которой расплескалась вода, — итог проваленного испытания. */
 export const TUB_EMPTY = mascotImg('img/tub-empty.svg', 'Пустая кадка');
@@ -139,8 +139,10 @@ export function topbar() {
 }
 
 export function tabbar(active) {
+  const fresh = workshopNow().waiting.length; // детали, которые ещё не поставлены
   const tabs = [
     ['home', '🗺️', 'Путь'],
+    ['workshop', '🛠️', 'Мастерская'],
     ['shop', '🎁', 'Награды'],
     ['profile', '👤', 'Профиль'],
   ];
@@ -149,7 +151,7 @@ export function tabbar(active) {
       ${tabs
         .map(
           ([id, icon, label]) =>
-            `<button class="tab ${id === active ? 'on' : ''}" data-go="${id}"><span class="tab-icon">${icon}</span>${label}</button>`,
+            `<button class="tab ${id === active ? 'on' : ''}" data-go="${id}"${id === 'workshop' && fresh ? ` aria-label="${label}, ${plural(fresh, 'ждёт', 'ждут', 'ждут')} ${fresh} ${plural(fresh, 'деталь', 'детали', 'деталей')}"` : ''}><span class="tab-icon">${icon}</span>${label}${id === 'workshop' && fresh ? `<span class="tab-count">${fresh}</span>` : ''}</button>`,
         )
         .join('')}
     </nav>`;

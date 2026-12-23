@@ -15,7 +15,7 @@
 //   переход по странице (открытие сайта, ярлык на телефоне) — index.html из кэша.
 // FILES — ровно перечень сборки без sw.js (FILES в tools/dist.mjs): npm run dist сверяет и откажет, если нет.
 
-const BUILD = 'e5f2a5ba9e92';
+const BUILD = '1528bb2d8503';
 const PREFIX = 'archibara-class-';
 const CACHE = PREFIX + BUILD;
 const BASE = new URL('./', self.location).href;
@@ -28,12 +28,12 @@ const FILES = [
   'content/paper.js', 'content/rewards.js', 'content/scenes.js', 'content/scenes/arrange.js', 'content/scenes/cells.js', 'content/scenes/counting.js', 'content/scenes/draw.js', 'content/scenes/equalize.js', 'content/scenes/knights.js', 'content/scenes/measures.js', 'content/scenes/motion.js', 'content/scenes/numbers.js', 'content/scenes/parity.js', 'content/scenes/patterns.js', 'content/scenes/pigeonhole.js', 'content/scenes/sets.js', 'content/scenes/space.js', 'content/scenes/tricks.js', 'content/topics/counting.js', 'content/topics/knights.js', 'content/topics/motion.js',
   'content/topics/numbers.js', 'content/topics/parity.js', 'content/topics/patterns.js',
   'content/topics/pigeonhole.js', 'content/topics/sets.js', 'content/trials.js', 'css/style.css', 'icon.svg',
-  'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png', 'img/icon-maskable-512.png',
-  'img/mascot-head-care.svg', 'img/mascot-head-joy.svg', 'img/mascot-head-think.svg', 'img/mascot-head.svg', 'img/mascot-joy.svg', 'img/mascot.svg', 'img/tub-empty.svg', 'index.html', 'js/app.js', 'js/back.js', 'js/edition.js', 'js/flow.js', 'js/fx.js',
-  'js/journal.js', 'js/nav.js', 'js/offline.js', 'js/paper.js', 'js/praise.js', 'js/screens/home.js', 'js/screens/journal.js',
+  'img/apple-touch-icon.png', 'img/icon-192-v2.png', 'img/icon-512-v2.png', 'img/icon-maskable-512-v2.png',
+  'img/mascot-care.svg', 'img/mascot-head.svg', 'img/mascot-joy.svg', 'img/mascot-think.svg', 'img/mascot.svg', 'img/tub-empty.svg', 'index.html', 'js/app.js', 'js/back.js', 'js/edition.js', 'js/flow.js', 'js/fx.js',
+  'js/journal.js', 'js/mechanisms.js', 'js/nav.js', 'js/offline.js', 'js/paper.js', 'js/praise.js', 'js/screens/home.js', 'js/screens/journal.js',
   'js/screens/lesson.js', 'js/screens/paper.js', 'js/screens/profile.js', 'js/screens/result.js',
-  'js/screens/rewards.js', 'js/screens/scene.js', 'js/screens/shop.js', 'js/screens/welcome.js', 'js/session.js', 'js/store.js', 'js/ui.js',
-  'js/util.js', 'manifest.webmanifest',
+  'js/screens/rewards.js', 'js/screens/scene.js', 'js/screens/shop.js', 'js/screens/welcome.js', 'js/screens/workshop.js', 'js/session.js', 'js/store.js', 'js/ui.js',
+  'js/util.js', 'js/workshop.js', 'manifest.webmanifest',
 ];
 
 self.addEventListener('install', event => {

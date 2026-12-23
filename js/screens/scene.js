@@ -5,7 +5,7 @@ import { sceneOf, cardsKey } from '../../content/scenes.js';
 import { state, save } from '../store.js';
 import { currentTrack, startLesson, sceneSeen } from '../flow.js';
 import { go } from '../nav.js';
-import { shade, MASCOT_HEAD } from '../ui.js';
+import { shade, MASCOT } from '../ui.js';
 import { sfx } from '../fx.js';
 import { esc } from '../util.js';
 
@@ -35,7 +35,7 @@ export function sceneScreen(root, { lesson }) {
     </header>
     <main class="scene-body" aria-label="${esc(lesson.title)}">
       <div class="question">
-        <div class="mascot">${MASCOT_HEAD}</div>
+        <div class="mascot">${MASCOT}</div>
         <p class="bubble" role="status"></p>
       </div>
       <div class="scene-art"></div>
@@ -86,7 +86,7 @@ export function sceneScreen(root, { lesson }) {
     keyOpen = document.createElement('button');
     keyOpen.className = 'scene-key';
     keyOpen.dataset.scene = 'key';
-    keyOpen.innerHTML = `<span class="scene-key-card"><span class="mascot">${MASCOT_HEAD}</span><span class="scene-key-say">${esc(shown.say)}</span><span class="btn big" style="--btn:${color}; --btn-d:${shade(color)}">Понятно!</span></span>`;
+    keyOpen.innerHTML = `<span class="scene-key-card"><span class="mascot">${MASCOT}</span><span class="scene-key-say">${esc(shown.say)}</span><span class="btn big" style="--btn:${color}; --btn-d:${shade(color)}">Понятно!</span></span>`;
     // кнопка заполняется цветом: видно, что надо подождать
     keyOpen.style.setProperty('--hold', `${HOLD}ms`);
     keyOpen.setAttribute('aria-disabled', 'true');

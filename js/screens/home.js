@@ -4,7 +4,7 @@ import { state, save, currentStreak, practicedToday, todayXp, isDone, isUnlocked
 import { startLesson, beginLesson, needsScene, startReview, dueCount, currentTrack, BOSS_HEARTS } from '../flow.js';
 import { sceneOf, hasScenes } from '../../content/scenes.js';
 import { go } from '../nav.js';
-import { topbar, tabbar, openSheet, stars, drops, shade, MASCOT, MASCOT_HEAD } from '../ui.js';
+import { topbar, tabbar, openSheet, stars, drops, shade, MASCOT } from '../ui.js';
 import { toast, sfx } from '../fx.js';
 import { esc, plural } from '../util.js';
 import { paperCardHtml } from './paper.js';
@@ -115,7 +115,7 @@ function helloHtml() {
   else msg = 'Готов размяться? Один урок — и день прошёл не зря.';
   return `
     <section class="hello">
-      <div class="hello-mascot">${MASCOT_HEAD}</div>
+      <div class="hello-mascot">${MASCOT}</div>
       <div class="hello-bubble">
         <b>Привет, ${esc(state.name)}!</b> ${msg}
         <div class="goal">
