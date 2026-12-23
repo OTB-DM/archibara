@@ -1,7 +1,7 @@
-// Мастерская Архимеда: сборка механизма из деталей, полученных за уроки, запуск готового и полка коллекции.
+// Мастерская Архимеда: сборка механизма из полученных деталей, запуск готового и полка коллекции.
 // Правила и подписи — js/workshop.js, рисунки и движение — js/mechanisms.js (грузится здесь по требованию).
 
-import { workshopNow, placePart, isDone } from '../store.js';
+import { workshopNow, placePart, questsNow, isDone } from '../store.js';
 import { currentTrack } from '../flow.js';
 import { PARTS, TEXTS, drawings, drawingsNow, mechToShow } from '../workshop.js';
 import { go } from '../nav.js';
@@ -20,7 +20,8 @@ export function workshopScreen(root, { mech: wanted } = {}) {
 
   function draw({ MECHANISMS, picture, mover }) {
     let now = workshopNow();
-    const lessonsLeft = currentTrack().order.some(x => !isDone(x)); // без новых уроков новых деталей не будет
+    const chestReady = questsNow().ready;
+    const bossLeft = currentTrack().lessons.some(l => l.boss && !isDone(l.id)); // повтор испытания детали не даёт
     const id = now.mechs.some(m => m.id === wanted && m.open) ? wanted : mechToShow(now);
     const art = MECHANISMS.find(m => m.id === id);
     const mine = () => now.mechs.find(m => m.id === id);
@@ -39,7 +40,7 @@ export function workshopScreen(root, { mech: wanted } = {}) {
       </div>
       <button class="btn big ws-run" hidden></button>
       <p class="ws-say" role="status"></p>
-      <button class="btn ghost ws-lessons" data-go="home" hidden>К урокам</button>
+      <button class="btn ghost ws-quests" hidden>${chestReady ? TEXTS.toChest : TEXTS.toQuests}</button>
       <div class="ws-tray"></div>
       <h2 class="ws-shelf-title">Коллекция</h2>
       <div class="ws-shelf"></div>`;
@@ -67,7 +68,7 @@ export function workshopScreen(root, { mech: wanted } = {}) {
       tray.hidden = m.built;
       tray.innerHTML = PARTS.filter(p => p.mech === id)
         .map(p => {
-          if (!m.got.includes(p)) return `<div class="ws-part empty"><b aria-hidden="true">?</b><small>${lessonsLeft ? TEXTS.slot : ''}</small></div>`;
+          if (!m.got.includes(p)) return `<div class="ws-part empty"><b aria-hidden="true">?</b><small>${bossLeft ? TEXTS.slot : TEXTS.slotChest}</small></div>`;
           const on = m.placed.includes(p);
           return `<button class="ws-part ${on ? 'on' : ''}" data-part-key="${p.key}" aria-pressed="${on}">
             <span class="ws-pic" aria-hidden="true">${picture(art, { uid: 'ws-' + p.key, view: p.id })}</span><span>${on ? '<i aria-hidden="true">✓</i> ' : ''}${p.name}</span></button>`;
@@ -99,15 +100,16 @@ export function workshopScreen(root, { mech: wanted } = {}) {
         b.setAttribute('aria-checked', i === choice);
         b.tabIndex = i === choice ? 0 : -1;
       });
-      // ставить нечего — следующая деталь ждёт в уроках
-      $('lessons').hidden = now.waiting.length > 0 || now.got.length === PARTS.length || !lessonsLeft;
+      // ставить нечего — следующую деталь дадут на карте
+      $('quests').hidden = now.waiting.length > 0 || now.got.length === PARTS.length;
     }
 
     const hint = () => {
       const waits = now.waiting.some(p => p.mech === id);
       if (mine().built) return now.mechs.every(m => m.built) ? TEXTS.all : '';
       if (waits) return TEXTS.place;
-      if (!lessonsLeft) return TEXTS.over;
+      if (chestReady) return TEXTS.chest;
+      if (!bossLeft) return now.got.length ? TEXTS.nextChest : TEXTS.emptyChest;
       return now.got.length ? TEXTS.next : TEXTS.empty;
     };
 
@@ -186,6 +188,7 @@ export function workshopScreen(root, { mech: wanted } = {}) {
 
     page.onclick = e => {
       const at = sel => e.target.closest(sel);
+      if (at('.ws-quests')) return go('home', { at: 'quests' });
       if (at('.ws-run')) {
         if (calm.matches && !running) return nextStep();
         if (running) stop();

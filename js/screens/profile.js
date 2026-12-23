@@ -150,7 +150,7 @@ export function profileScreen(root) {
     else if (act === 'reset')
       guarded(() => confirmSheet({
         title: 'Сбросить весь прогресс?',
-        text: `Очки, серия, монеты, пройденные уроки, мастерская${FEATURES.paper ? ', письменные задачи' : ''}${FEATURES.journal ? ', журнал проб' : ''}${FEATURES.parentRewards ? ', список наград и PIN родителя' : ''} будут удалены. Это нельзя отменить.`,
+        text: `Очки, серия, монеты, пройденные уроки, поручения, мастерская${FEATURES.paper ? ', письменные задачи' : ''}${FEATURES.journal ? ', журнал проб' : ''}${FEATURES.parentRewards ? ', список наград и PIN родителя' : ''} будут удалены. Это нельзя отменить.`,
         yes: 'Сбросить',
         danger: true,
         onYes: () => {

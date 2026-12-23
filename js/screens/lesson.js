@@ -2,6 +2,7 @@
 
 import { parseNumber, parseNumbers } from '../session.js';
 import { recordAnswer, finishLesson } from '../store.js';
+import { ensureQuests } from '../flow.js';
 import { go } from '../nav.js';
 import { confirmSheet, sheetOpen, drops, mascotMood, preloadMoods, MASCOT_JOY } from '../ui.js';
 import { sfx, toast, confetti } from '../fx.js';
@@ -240,6 +241,7 @@ export function lessonScreen(root, { session }) {
     if (!ui.fb || performance.now() < lockedTill) return;
     if (session.next() !== 'active') {
       const summary = session.summary();
+      ensureQuests();
       const reward = finishLesson(summary);
       go('result', { summary, reward: { ...reward, coins: reward.coins + extraCoins } });
       return;

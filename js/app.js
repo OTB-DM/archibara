@@ -3,6 +3,7 @@ import { state, watchOtherTabs } from './store.js';
 import { FEATURES } from './edition.js';
 import { watchUpdates } from './offline.js';
 import { sheetOpen, onSheetsClosed } from './ui.js';
+import { todayStr } from './util.js';
 import { watchBack } from './back.js';
 import { welcomeScreen } from './screens/welcome.js';
 import { homeScreen } from './screens/home.js';
@@ -45,7 +46,8 @@ document.addEventListener('click', e => {
 // в журнале). Страница не перезагружается. Экраны-списки рисуются заново на месте; урок, итоги,
 // карточка письменной задачи и форма пробы не трогаются: набранное в них живёт вне состояния.
 // Скрытая вкладка перерисуется, когда на неё вернутся, открытая шторка — когда её закроют.
-// Здесь нельзя вызывать save(): вкладки отвечали бы друг другу без конца.
+// Здесь нельзя вызывать save(): вкладки отвечали бы друг другу без конца. Главная сохраняет сама, но один раз в день —
+// новый набор поручений, а вторая вкладка находит его готовым.
 const LISTS = ['home', 'profile', 'shop', 'workshop', 'parent', 'rewards'];
 const isList = s => !!s && (LISTS.includes(s.name) || (s.name === 'paper' && !s.params?.key) || (s.name === 'journal' && !s.params?.trial));
 let stale = false;
@@ -58,7 +60,13 @@ watchOtherTabs(() => {
   stale = true;
   redraw();
 });
-document.addEventListener('visibilitychange', redraw);
+// Приложение на телефоне не закрывают: наутро на экране были бы вчерашние поручения и цель дня.
+let day = todayStr();
+document.addEventListener('visibilitychange', () => {
+  if (day !== todayStr()) stale = true;
+  day = todayStr();
+  redraw();
+});
 onSheetsClosed(redraw);
 
 go(state.name ? 'home' : 'welcome');

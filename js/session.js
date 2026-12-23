@@ -89,6 +89,7 @@ export class Session {
     this.mistakes = 0; // задач, не решённых с первого раза
     this.firstTryOk = 0;
     this.solved = 0; // задач, решённых с любой попытки (у задачи «по шагам» — все шаги)
+    this.clean = 0; // из них — без подсказок
     this.combo = 0;
     this.maxCombo = 0;
     this.startedAt = Date.now();
@@ -200,6 +201,7 @@ export class Session {
     if (ok && finishItem && !it.unsolved) {
       const level = it.task.level ?? 1;
       if (level === 3) gained += XP.hard;
+      if (!it.hinted) this.clean++;
       feat = { level, peak: it === this.peak, retried: isSteps ? it.stepFail : !first, hinted: !!it.hinted, choice: it.task.type === 'choice' };
       if (level > 1 && level >= (this.hardest?.level ?? 0)) this.hardest = { level, q: it.task.q };
     }
@@ -258,6 +260,7 @@ export class Session {
       bonus,
       mistakes: this.mistakes,
       solved: this.solved,
+      clean: this.clean,
       total: this.total,
       accuracy: this.total ? Math.round((100 * this.firstTryOk) / this.total) : 0,
       maxCombo: this.maxCombo,

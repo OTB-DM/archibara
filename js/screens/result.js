@@ -3,10 +3,12 @@
 import { go } from '../nav.js';
 import { startLesson, startReview, dueCount, lessonById, currentTrack } from '../flow.js';
 import { hasScenes } from '../../content/scenes.js';
-import { stars, MASCOT, MASCOT_JOY, TUB_EMPTY, COIN } from '../ui.js';
+import { stars, sheetOpen, MASCOT, MASCOT_JOY, TUB_EMPTY, COIN } from '../ui.js';
 import { sfx, confetti } from '../fx.js';
 import { plural, plainStart } from '../util.js';
 import { MECHS, drawings } from '../workshop.js';
+import { questsMoved, chestButton, showChest } from './quests.js';
+import { questsNow } from '../store.js';
 
 export function resultScreen(root, { summary: s, reward: r }) {
   const failed = !s.passed;
@@ -61,6 +63,8 @@ export function resultScreen(root, { summary: s, reward: r }) {
              </button>`
           : ''
       }
+      ${questsMoved(r.quests)}
+      ${r.chest ? chestButton() : ''}
       <div class="result-actions ${failed ? 'pair' : ''}">
         ${
           failed
@@ -79,6 +83,12 @@ export function resultScreen(root, { summary: s, reward: r }) {
       .catch(() => {});
 
   root.onclick = e => {
+    if (e.target.closest('[data-chest]'))
+      return showChest(() => {
+        // мог ждать ещё и вчерашний: открываются они по одному
+        if (!questsNow().ready) root.querySelector('.chest-card')?.remove();
+        root.querySelector('.chest-card, .result-actions .btn').focus();
+      });
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'home') go('home');
     else if (act === 'retry') startLesson(lessonById(s.lessonId));
@@ -86,8 +96,8 @@ export function resultScreen(root, { summary: s, reward: r }) {
   };
 
   const onKey = e => {
-    // Enter на карточке детали открывает мастерскую, а не карту
-    if (e.key === 'Enter' && !e.repeat && !e.target.closest?.('.part-card')) {
+    // Enter на карточке детали открывает мастерскую, на сундучке — сундучок, а не карту
+    if (e.key === 'Enter' && !e.repeat && !sheetOpen() && !e.target.closest?.('.part-card, .chest-card')) {
       e.preventDefault();
       failed ? startLesson(lessonById(s.lessonId)) : go('home');
     }

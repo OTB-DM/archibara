@@ -1,9 +1,10 @@
 // Мастерская Архимеда: какие детали бывают, сколько их получено и какие ждут установки. Без DOM.
 //
-// Одна деталь — за каждый новый пройденный урок или испытание, по порядку каталога. Полученное не хранится, а
-// считается: сколько уроков пройдено с тех пор, как мастерская появилась. Поэтому повтор урока, проваленное
-// испытание и вторая вкладка лишней детали не дают. Хранятся две вещи (state.workshop в js/store.js):
-//   from — сколько уроков было пройдено, когда мастерская появилась (за них деталей нет);
+// Деталь дают двое: испытание, пройденное впервые, и сундучок за три поручения дня (js/quests.js). Идут детали по
+// порядку каталога. Полученное не хранится, а считается по отметкам прогресса, поэтому повтор, провал и вторая
+// вкладка лишней детали не дают. Отметки: lessons[испытание].part и days[дата].chest === 'open'. В state.workshop:
+//   base — сколько деталей пришло по прежнему правилу, «за каждый новый урок» (до 24.12.2026);
+//   from — сколько уроков было пройдено, когда мастерская появилась: нужно прежним сборкам и для расчёта base;
 //   on   — какие детали уже поставлены.
 //
 // Названия — здесь, а рисунки — в js/mechanisms.js: он большой и грузится, только когда нужен.
@@ -24,20 +25,26 @@ export const PARTS = MECHS.flatMap(m =>
 );
 
 /** Привести мастерскую из файла прогресса к рабочему виду. Нет её — все начинают с нуля: прошлые уроки не в счёт.
- *  Исключений не бросает: ошибка при загрузке стоила бы ребёнку всего прогресса. */
+ *  Нет base — файл прежней сборки: полученное за уроки остаётся. Исключений не бросает: ошибка при загрузке стоила бы
+ *  ребёнку всего прогресса. */
 export function readWorkshop(saved, lessonsDone) {
-  if (!Number.isInteger(saved?.from) || saved.from < 0) return { from: lessonsDone, on: [] };
-  // from больше числа уроков бывает только в испорченном файле: деталей пришлось бы ждать без объяснений
-  return { ...saved, from: Math.min(saved.from, lessonsDone), on: Array.isArray(saved.on) ? saved.on.filter(x => typeof x === 'string') : [] };
+  const good = x => Number.isInteger(x) && x >= 0;
+  if (!saved || typeof saved !== 'object') return { from: lessonsDone, on: [], base: 0 };
+  // from больше числа уроков или негодный бывает только в испорченном файле; уцелевший base детали сохраняет
+  const from = good(saved.from) ? Math.min(saved.from, lessonsDone) : lessonsDone;
+  const base = Math.min(PARTS.length, good(saved.base) ? saved.base : lessonsDone - from);
+  return { ...saved, from, on: Array.isArray(saved.on) ? saved.on.filter(x => typeof x === 'string') : [], base };
 }
 
+const marked = (records, test) => Object.values(records ?? {}).filter(test).length;
 /** Сколько деталей получено. */
-export const countGot = (workshop, lessonsDone) => Math.max(0, Math.min(PARTS.length, lessonsDone - workshop.from));
+export const countGot = ({ workshop, lessons, days }) =>
+  Math.min(PARTS.length, workshop.base + marked(lessons, l => l?.part === true) + marked(days, d => d?.chest === 'open'));
 
-/** Как стоят дела: got — полученные детали, waiting — ещё не поставленные, mechs — механизмы для полки.
+/** Как стоят дела: got — полученные детали (их count), waiting — ещё не поставленные, mechs — механизмы для полки.
  *  Незнакомые и ещё не полученные ключи в on пропускаются. */
-export function overview(workshop, lessonsDone) {
-  const got = PARTS.slice(0, countGot(workshop, lessonsDone));
+export function overview(workshop, count) {
+  const got = PARTS.slice(0, count);
   const on = new Set(workshop.on);
   const mechs = MECHS.map(m => {
     const mine = got.filter(p => p.mech === m.id);
@@ -54,13 +61,19 @@ export function mechToShow({ waiting, mechs }) {
 }
 
 export const TEXTS = {
-  empty: 'Пройди новый урок — получишь первую деталь',
+  empty: 'Первая деталь — за испытание или в сундучке за поручения',
   place: 'Нажми на деталь, и она встанет на место',
-  next: 'Следующая деталь — за новый урок',
+  next: 'Следующая деталь — за испытание или в сундучке',
+  chest: 'Сундучок готов! В нём следующая деталь',
+  slot: 'испытание или сундучок',
+  // все испытания пройдены: повтор детали не даёт, остаётся сундучок
+  emptyChest: 'Первая деталь — в сундучке за поручения',
+  nextChest: 'Следующая деталь — в сундучке за поручения',
+  slotChest: 'сундучок',
+  toQuests: 'К поручениям',
+  toChest: 'К сундучку',
   built: 'Собрано! Теперь можно запустить',
   all: 'Вся коллекция собрана!',
-  over: 'Все уроки пройдены! Новых деталей пока нет',
-  slot: 'за новый урок',
   ahead: 'Впереди',
   done: 'Собрано',
   broken: 'Рисунки не загрузились',

@@ -35,6 +35,6 @@ export const screenNow = () => current;
 export function refresh() {
   if (!current) return;
   const y = window.scrollY;
-  go(current.name, current.params);
+  go(current.name, { ...current.params, still: true }); // still: экран не прокручивает себя сам
   window.scrollTo(0, y);
 }
