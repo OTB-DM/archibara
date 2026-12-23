@@ -1,7 +1,7 @@
 // Сцены раздела «Множества». Устройство сцены — в content/scenes.js.
 // Круги — как в подсказках раздела: первый сплошной линией, второй пунктиром, общая часть темнее.
 
-import { APPLE, placed, sum, svg } from './draw.js';
+import { APPLE, DUCK, FISH, placed, sum, svg } from './draw.js';
 
 /** Кнопка, если на предмет можно нажать, иначе просто место с тем же видом. */
 const tap = (act, on, cls, label, inside) =>
@@ -18,19 +18,6 @@ const BEE = svg(
    <path d="M37 29c4 10 4 22 0 32M50 31c4 9 4 19 0 28" stroke="#3b2a20" stroke-width="7" fill="none"/>
    <path d="M12 30C9 24 7 21 3 21M19 28c-1-6-1-9-4-13" stroke="#3b2a20" stroke-width="2.6" fill="none" stroke-linecap="round"/>
    <circle cx="17" cy="41" r="14" fill="#ffd95e"/><circle cx="12" cy="39" r="3" fill="#272042"/><circle cx="22" cy="39" r="3" fill="#272042"/><path d="M12 46c3 4 7 4 10 0" stroke="#272042" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
-);
-const FISH = svg(
-  '0 0 70 70',
-  `<path d="M47 36c7-10 14-14 20-14-3 9-3 19 0 28-6 0-13-4-20-14z" fill="#e8602c"/><path d="M24 20c6-9 16-10 22-7-1 6-3 9-6 12z" fill="#e8602c"/>
-   <ellipse cx="29" cy="37" rx="26" ry="18" fill="#ff8a4c"/><path d="M26 20c5 11 5 23 0 34M38 22c4 10 4 20 0 30" stroke="#fff" stroke-width="5" fill="none" opacity=".85"/>
-   <circle cx="14" cy="33" r="5" fill="#fff"/><circle cx="13" cy="33" r="2.8" fill="#272042"/><path d="M7 43c3 3 7 3 9 1" stroke="#272042" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
-);
-const DUCK = svg(
-  '0 0 70 70',
-  `<path d="M58 35c5-1 8-4 10-8 2 10-1 18-8 23z" fill="#6f5b4b"/><path d="M22 36c10 2 26 1 38-2 5 14-4 28-22 28-15 0-24-8-22-20z" fill="#b99f86"/>
-   <path d="M31 42c9-5 19-5 27-2-2 10-9 15-17 15-6 0-10-6-10-13z" fill="#8a705b"/><path d="M36 45c6-2 11-2 16-1M38 50c4-1 8-1 11-1" stroke="#d9c7b4" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-   <path d="M13 34h18v7c-6 3-12 3-18 0z" fill="#fff"/><circle cx="22" cy="22" r="15" fill="#1f8a5b"/><path d="M10 21c-5 0-8 2-9 5 3 3 8 4 12 3z" fill="#ffb323"/>
-   <circle cx="18" cy="18" r="3" fill="#fff"/><circle cx="17.4" cy="18" r="1.9" fill="#272042"/>`,
 );
 const TICK = color => svg('0 0 30 30', `<circle cx="15" cy="15" r="13.5" fill="${color}" stroke="#fff" stroke-width="3"/><path d="M8.5 15.5l4.5 4.5 8.5-9.5" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`);
 const TICKS = { fly: TICK('#c96a00'), swim: TICK('#2563c9') };

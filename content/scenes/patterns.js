@@ -1,8 +1,7 @@
 // Сцены раздела «Закономерности и циклы». Устройство сцены — в content/scenes.js.
 
-import { placed, sum, svg } from './draw.js';
+import { INK, penguin, placed, sum, svg } from './draw.js';
 
-const INK = '#272042';
 /** Кнопка, если на предмет можно нажать, иначе просто место с тем же видом. */
 const tap = (act, on, cls, label, inside, style = '') =>
   on ? `<button class="${cls}" data-act="${act}" aria-label="${label}" style="${style}">${inside}</button>` : `<div class="${cls}" style="${style}">${inside}</div>`;
@@ -189,17 +188,6 @@ const cake = {
 // ---------- «Задачи со звёздочкой»: пингвин в шапке четвёртый с начала и второй с конца ----------
 // step — номер экрана с нуля; front, back — скольких уже посчитали с начала и с конца; out — у кого искали второй
 // номер зря; off — какой номер пингвина в шапке убрали.
-const penguin = hat =>
-  svg(
-    '2 0 66 108',
-    `<path d="M20 100c-7 0-12 3-12 6h24c0-4-5-6-12-6zM50 100c-7 0-12 2-12 6h24c0-3-5-6-12-6z" fill="#f08a3c"/>
-     <path d="M12 62C3 70 1 82 4 90c7-2 12-9 13-17zM58 62c9 8 11 20 8 28-7-2-12-9-13-17z" fill="#2b3152"/>
-     <path d="M35 22c15 0 21 11 21 23 0 6 6 15 6 32 0 18-11 26-27 26S8 95 8 77c0-17 6-26 6-32 0-12 6-23 21-23z" fill="#3a4270"/>
-     <path d="M35 60c12 0 18 8 18 20s-7 20-18 20-18-8-18-20 6-20 18-20z" fill="#fff"/>
-     <path d="M35 40c4-6 15-5 15 5 0 9-8 14-15 14s-15-5-15-14c0-10 11-11 15-5z" fill="#fff"/>
-     <circle cx="28" cy="44" r="3" fill="${INK}"/><circle cx="42" cy="44" r="3" fill="${INK}"/><path d="M29 50h12l-6 8z" fill="#f9a13a"/>
-     ${hat ? '<path d="M14 33c0-16 9-24 21-24s21 8 21 24z" fill="#e5484d"/><path d="M30 10c-3 7-4 15-4 22M41 10c3 7 4 15 4 22" stroke="#c2363c" stroke-width="2.5" fill="none"/><rect x="10" y="28" width="50" height="10" rx="5" fill="#fff" stroke="#f0c9cb" stroke-width="1.5"/><circle cx="35" cy="8" r="7" fill="#fff" stroke="#f0c9cb" stroke-width="1.5"/>' : ''}`,
-  );
 const BIRDS = 5;
 const HERO = 3;
 const ARROW = { front: 'M2 8h24M19 2l7 6-7 6', back: 'M28 8H4M11 2L4 8l7 6' };

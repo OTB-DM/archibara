@@ -59,9 +59,11 @@ export function sceneScreen(root, { lesson }) {
     shown = v;
     refocus(focused);
     const flying = !!from && fly(from, placeOf(v.fly.to));
+    const turning = !!v.turn && turn(placeOf(v.turn));
     if (!fresh) return;
-    if (v.key) keyTimer = setTimeout(openKey, flying ? FLIGHT : 0);
-    else jump(flying ? FLIGHT : 0);
+    const wait = flying || turning ? FLIGHT : 0;
+    if (v.key) keyTimer = setTimeout(openKey, wait);
+    else jump(wait);
   }
 
   function refocus(focused) {
@@ -111,6 +113,14 @@ export function sceneScreen(root, { lesson }) {
       [{ transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width})` }, { transform: 'none' }],
       { duration: FLIGHT, easing: 'ease-in-out' },
     );
+    return true;
+  }
+
+  /** Предмет докручивается на месте: четверть оборота по часовой стрелке. Нарисован он уже в новом положении. */
+  function turn(thing) {
+    if (!thing || calm()) return false;
+    const transformOrigin = '50% 50%'; // у рисунков сцены в стилях — левый верхний угол, он нужен перелёту
+    thing.animate([{ transform: 'rotate(-90deg)', transformOrigin }, { transform: 'none', transformOrigin }], { duration: FLIGHT, easing: 'ease-in-out' });
     return true;
   }
 

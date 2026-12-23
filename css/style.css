@@ -3166,6 +3166,2646 @@ button:is(.sc-sets-eater, .sc-sets-pile, .sc-sets-new):active {
 
 /* ---- конец: sets ---- */
 
+/* ---- сцены: Части и уравнивание (equalize) ---- */
+/* Под картиной всегда занято место для карточек или итога: картина между экранами не прыгает */
+.sc-equalize {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 372px);
+}
+.sc-equalize-top {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.sc-equalize-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 70px;
+}
+.sc-equalize-more .scene-num {
+  width: auto;
+  min-width: 56px;
+  padding: 8px 10px;
+}
+.sc-equalize-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 27px;
+  line-height: 1.25;
+}
+.sc-equalize-lines.small {
+  font-size: min(22px, 6vw);
+  white-space: nowrap;
+}
+.sc-equalize-note {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+:is(.sc-equalize-hamster, .sc-equalize-seed, .sc-equalize-branch, .sc-equalize-gift, .sc-equalize-plate, .sc-equalize-odd) {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+}
+button:is(.sc-equalize-hamster, .sc-equalize-seed, .sc-equalize-branch, .sc-equalize-gift, .sc-equalize-plate, .sc-equalize-odd) {
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--gold), 0 5px 0 1px var(--gold);
+  cursor: pointer;
+}
+button:is(.sc-equalize-hamster, .sc-equalize-seed, .sc-equalize-branch, .sc-equalize-gift, .sc-equalize-plate, .sc-equalize-odd):active {
+  transform: translateY(3px);
+}
+button:is(.sc-equalize-hamster, .sc-equalize-seed, .sc-equalize-branch, .sc-equalize-gift, .sc-equalize-plate, .sc-equalize-odd):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--brand) 45%, transparent);
+  outline-offset: 4px;
+}
+.sc-equalize .off {
+  opacity: 0.5;
+}
+.sc-equalize-tag {
+  padding: 2px 14px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--line);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.sc-equalize-tag.extra {
+  background: #ffe9d2;
+  box-shadow: 0 0 0 2px #e8862b;
+}
+.sc-equalize-tag.even {
+  background: var(--ok-l);
+  box-shadow: 0 0 0 2px var(--ok);
+}
+/* Хомяки: семечки за щеками, полка для лишних */
+.hamsters .sc-equalize-top {
+  height: 260px;
+}
+.sc-equalize-tags {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.sc-equalize-tags .sc-equalize-tag {
+  padding: 2px 9px;
+  font-size: min(15px, 4.4vw);
+  line-height: 1.7;
+}
+.sc-equalize-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.sc-equalize-hamster {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 6px 2px;
+  border-radius: 22px;
+}
+.sc-equalize-hamster b {
+  font-size: 20px;
+  line-height: 1.4;
+}
+.sc-equalize-face {
+  position: relative;
+  width: 124px;
+  aspect-ratio: 130 / 122;
+}
+.sc-equalize-cheek {
+  position: absolute;
+  left: 67%;
+  top: 48%;
+  width: 24%;
+  aspect-ratio: 40 / 52;
+  opacity: 0;
+}
+/* Семечко долетело до щеки и исчезло за ней */
+.sc-equalize-cheek.gulp {
+  z-index: 3;
+  animation: sc-equalize-gulp 0.75s linear;
+}
+@keyframes sc-equalize-gulp {
+  0%,
+  85% {
+    opacity: 1;
+  }
+}
+.sc-equalize-shelf {
+  align-self: center;
+  display: flex;
+  gap: 14px;
+  padding: 0 14px 5px;
+  border-bottom: 8px solid #a8653a;
+  border-radius: 6px;
+}
+.sc-equalize-seed {
+  width: 46px;
+  height: 46px;
+  padding: 3px 8px;
+  border-radius: 14px;
+}
+.sc-equalize-seed.empty {
+  box-shadow: 0 0 0 2px var(--line) inset;
+}
+.sc-equalize-row {
+  display: grid;
+  grid-template-columns: 54px repeat(8, 1fr);
+  align-items: center;
+  gap: 2px;
+}
+.sc-equalize-row + .sc-equalize-row {
+  margin-top: 12px;
+}
+.sc-equalize-row > span {
+  height: 42px;
+  padding: 2px 1px;
+}
+.sc-equalize-row > .who {
+  height: 54px;
+}
+.sc-equalize-row > .spare {
+  background: #ffe9d2;
+}
+.sc-equalize-row > .spare:not(.spare + .spare) {
+  border-radius: 12px 0 0 12px;
+}
+.sc-equalize-row > .spare:last-child {
+  border-radius: 0 12px 12px 0;
+}
+/* Бабочки: на ветке семь мест, в конце строки — сколько их сейчас */
+.sc-equalize-mark {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: 34px;
+  padding-right: 8px;
+}
+.butterflies .sc-equalize-top {
+  gap: 6px;
+}
+.sc-equalize-branch {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 8px 4px 2px;
+  border-radius: 20px;
+}
+.sc-equalize-flies {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr) 30px;
+  align-items: center;
+  gap: 1px;
+}
+.sc-equalize-flies > span {
+  aspect-ratio: 46 / 42;
+  padding: 2px;
+  border-radius: 12px;
+}
+.sc-equalize-flies > .over {
+  background: #ffe9d2;
+  box-shadow: 0 0 0 2px #e8862b inset;
+}
+.sc-equalize-flies > b {
+  font-size: 26px;
+  line-height: 1;
+}
+.scene-art .sc-equalize-branch > svg {
+  height: auto;
+  margin-top: -5px;
+}
+/* Подарки: столбцы обеих строчек стоят друг под другом, ленточки рисуются в тех же долях */
+.sc-equalize-line {
+  display: grid;
+  grid-template-columns: 56fr 20fr 56fr 20fr 56fr 20fr 50fr;
+  align-items: center;
+  text-align: center;
+}
+.sc-equalize-line > i {
+  font-style: normal;
+  font-size: 26px;
+  font-weight: 800;
+}
+.sc-equalize-line > b {
+  border-radius: 14px;
+  font-size: 31px;
+  line-height: 1.5;
+}
+.sc-equalize-gift {
+  aspect-ratio: 1;
+  padding: 4px;
+  border-radius: 16px;
+}
+.sc-equalize-gift.faded {
+  opacity: 0.4;
+}
+.gifts .sc-equalize-top {
+  gap: 0;
+  padding-bottom: 14px;
+}
+.scene-art .gifts .sc-equalize-top > svg {
+  height: auto;
+  margin: 4px 0;
+}
+/* Пончики: поднос между гномом и великаном, у гнома одна тарелка, у великана четыре */
+.feast .sc-equalize-top {
+  height: 258px;
+}
+.sc-equalize-folk {
+  display: grid;
+  grid-template-columns: 62px 1fr 92px;
+  align-items: end;
+  gap: 6px;
+}
+.sc-equalize-folk .gnome {
+  height: 82px;
+}
+.sc-equalize-folk .giant {
+  height: 108px;
+}
+.sc-equalize-tray {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  margin-bottom: 6px;
+  padding: 6px;
+  border: 3px solid #a8653a;
+  border-radius: 16px;
+  background: #f4dfbf;
+}
+.sc-equalize-tray > span {
+  aspect-ratio: 1;
+}
+.sc-equalize-plates {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 18px;
+  height: 142px;
+}
+.sc-equalize-plates > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  align-content: start;
+  gap: 12px 10px;
+}
+.sc-equalize-plate {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 64px;
+  padding: 4px;
+  border-radius: 16px;
+}
+.sc-equalize-plate > svg {
+  position: absolute;
+  inset: auto 4px 3px;
+  width: calc(100% - 8px);
+  height: 32px;
+}
+.sc-equalize-on {
+  position: absolute;
+  z-index: 1;
+  inset: 5px 0 15px;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+.sc-equalize-on > span {
+  width: 40px;
+  height: 40px;
+}
+.sc-equalize-share + .sc-equalize-share {
+  margin-top: 12px;
+}
+.sc-equalize-share {
+  display: grid;
+  grid-template-columns: 46px repeat(4, 1fr) 26px;
+  align-items: center;
+  gap: 4px;
+}
+.sc-equalize-share .who {
+  height: 66px;
+}
+.sc-equalize-share .sc-equalize-plate {
+  height: 44px;
+  padding: 0;
+}
+.sc-equalize-share .sc-equalize-plate > svg {
+  inset: auto 0 0;
+  width: 100%;
+  height: 24px;
+}
+.sc-equalize-share .sc-equalize-on {
+  inset: 4px 0 12px;
+  gap: 0;
+}
+.sc-equalize-share .sc-equalize-on > span {
+  width: 27px;
+  height: 27px;
+}
+.sc-equalize-share b {
+  font-size: 28px;
+  line-height: 1;
+  text-align: center;
+}
+/* Чудики: под плащом место для сапог, ниже коврик, откуда их берут */
+.boots .sc-equalize-top {
+  gap: 14px;
+}
+.sc-equalize-odds {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+}
+.sc-equalize-odd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 16px;
+  padding: 6px 0 3px;
+}
+.sc-equalize-odd > svg {
+  width: calc(100% - 4px);
+  height: auto;
+}
+.sc-equalize-feet {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: 26px;
+  margin-top: -3px;
+}
+.sc-equalize-feet > span {
+  width: 61%;
+  border-radius: 6px;
+}
+.sc-equalize-feet > .third {
+  width: 34%;
+}
+.sc-equalize-mat {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  padding: 8px;
+  border-radius: 14px;
+  background: #e9d3ae;
+  box-shadow: 0 0 0 3px #a8653a inset;
+}
+.sc-equalize-mat.split {
+  grid-template-columns: repeat(5, 0.6fr) repeat(4, 1fr);
+}
+.sc-equalize-mat > span {
+  height: 32px;
+  border-radius: 8px;
+}
+/* ---- конец: equalize ---- */
+
+/* ---- сцены: Клетки и фигуры (cells) ---- */
+/* Поле — рисунок и кнопки в долях одного размера; под ним — место одной высоты, чтобы рисунок не прыгал */
+.sc-cells-board {
+  position: relative;
+  align-self: center;
+}
+.sc-cells-board > span,
+.sc-cells-board > div,
+.sc-cells-board > button {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+.sc-cells-board > button,
+button:is(.sc-cells-pile, .sc-cells-box, .sc-cells-take, .sc-cells-shelf, .sc-cells-wafer) {
+  cursor: pointer;
+}
+.sc-cells-board > button:focus-visible,
+button:is(.sc-cells-pile, .sc-cells-box, .sc-cells-take, .sc-cells-shelf, .sc-cells-wafer):focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+.sc-cells-below {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 68px;
+}
+.sc-cells-below .scene-sum {
+  font-size: 38px;
+}
+.sc-cells-below small {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.sc-cells-line {
+  font-size: 25px;
+  font-weight: 900;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+/* Одеяло */
+.sc-cells-board.quilt {
+  width: min(100%, 304px);
+  aspect-ratio: 302 / 200;
+}
+.sc-cells-board > .sc-cells-gap {
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+.sc-cells-gap::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 3px dashed #b9b3cc;
+  border-radius: 9px;
+  background: #fff;
+}
+button.sc-cells-gap::before {
+  border-color: var(--brand);
+}
+.sc-cells-gap.mark::before {
+  border-color: var(--gold-d);
+  background: var(--gold-l);
+}
+.sc-cells-gap i,
+.sc-cells-lamp.place i {
+  position: relative;
+  color: var(--brand);
+  font-size: 30px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+button.sc-cells-patch,
+.sc-cells-patch.mark {
+  z-index: 1;
+  border-radius: 9px;
+}
+button.sc-cells-patch {
+  box-shadow: 0 0 0 3px var(--brand);
+}
+.sc-cells-patch.mark {
+  box-shadow: 0 0 0 4px var(--gold-d);
+}
+.sc-cells-board > .sc-cells-row {
+  z-index: 2;
+  border-radius: 12px;
+}
+button.sc-cells-row {
+  box-shadow: 0 0 0 3px rgb(108 76 241 / 55%) inset;
+}
+.sc-cells-row b {
+  position: absolute;
+  top: 50%;
+  right: -22px;
+  width: 38px;
+  height: 38px;
+  margin-top: -19px;
+  border: 3px solid var(--gold-d);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 22px;
+  line-height: 32px;
+  text-align: center;
+}
+.sc-cells-pile,
+.sc-cells-box {
+  align-self: center;
+  display: flex;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  box-shadow: 0 0 0 2px var(--line);
+}
+button:is(.sc-cells-pile, .sc-cells-box) {
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--line), 0 5px 0 var(--line);
+}
+.sc-cells-pile span {
+  width: 46px;
+  height: 46px;
+}
+/* Каток */
+.sc-cells-board.rink {
+  width: min(100%, 344px);
+  aspect-ratio: 302 / 152;
+}
+.sc-cells-melt {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sc-cells-melt 0.5s ease-out;
+}
+@keyframes sc-cells-melt {
+  from {
+    transform: scale(0.2);
+  }
+}
+.sc-cells-board > .sc-cells-ice {
+  border-radius: 10px;
+  background: rgb(255 179 35 / 30%);
+  box-shadow: 0 0 0 4px var(--gold) inset;
+}
+.sc-cells-was {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff;
+  outline: 2px dashed #8d87a6;
+}
+.sc-cells-board > .sc-cells-lamp {
+  display: grid;
+  place-items: center;
+}
+.sc-cells-lamp i {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+button.sc-cells-lamp i {
+  width: 72%;
+  background: #fff;
+  box-shadow: 0 0 0 3px var(--brand);
+}
+.sc-cells-lamp.mark i {
+  background: var(--gold-l);
+  box-shadow: 0 0 0 3px var(--gold-d);
+}
+.sc-cells-lamp.place i {
+  box-shadow: none;
+  outline: 3px dashed var(--brand);
+}
+/* Соседние фонарики у угла: области нажатия делят угол по диагонали */
+button.sc-cells-lamp.t4 {
+  clip-path: polygon(0 0, 100% 0, 100% 50%, 50% 100%, 0 100%);
+}
+button.sc-cells-lamp.r0 {
+  clip-path: polygon(50% 0, 100% 0, 100% 100%, 0 100%, 0 50%);
+}
+button.sc-cells-lamp:focus-visible {
+  outline: none;
+}
+button.sc-cells-lamp:focus-visible i {
+  box-shadow: 0 0 0 5px var(--brand);
+}
+.sc-cells-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  height: 60px;
+}
+.sc-cells-box span {
+  width: 42px;
+  height: 42px;
+}
+/* Поле с квадратами */
+.sc-cells-board.squares {
+  width: min(100%, 300px);
+  aspect-ratio: 252 / 132;
+}
+.sc-cells-board > .sc-cells-line-of {
+  border-radius: 8px;
+}
+button.sc-cells-line-of {
+  box-shadow: 0 0 0 4px var(--brand) inset;
+}
+.sc-cells-trace {
+  outline: 4px dashed #7a4a00;
+  outline-offset: -8px;
+  border-radius: 14px;
+}
+.sc-cells-board > .sc-cells-way {
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / 45%);
+}
+.sc-cells-way svg {
+  height: auto;
+}
+.sc-cells-way.off {
+  opacity: 0.35;
+}
+.sc-cells-under {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  height: 152px;
+}
+.sc-cells-take {
+  width: 150px;
+  height: 150px;
+  padding: 6px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 0 0 0 3px var(--brand);
+}
+.sc-cells-found {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 92px));
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.sc-cells-found span {
+  aspect-ratio: 88 / 48;
+  border-radius: 8px;
+}
+/* Кубики */
+.sc-cells-build {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+.sc-cells-board.tower {
+  flex: none;
+  width: 204px;
+  aspect-ratio: 166 / 190;
+}
+.sc-cells-board > .sc-cells-cube {
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+button.sc-cells-cube path {
+  stroke: var(--brand);
+  stroke-width: 3.6;
+}
+button.sc-cells-cube:focus-visible {
+  outline: none;
+}
+button.sc-cells-cube:focus-visible path {
+  stroke-width: 7;
+}
+.sc-cells-ghost {
+  opacity: 0.3;
+}
+.sc-cells-found-cube {
+  filter: drop-shadow(0 0 5px var(--gold)) drop-shadow(0 0 2px var(--gold-d));
+}
+.sc-cells-build b {
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.sc-cells-build .low {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+.sc-cells-shelves {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 82px;
+}
+.sc-cells-shelf {
+  width: 62px;
+  height: 68px;
+  padding: 4px 6px 0;
+  border: 0;
+  border-bottom: 7px solid #b07a4c;
+  border-radius: 6px;
+  background: none;
+}
+button.sc-cells-shelf {
+  border-radius: 12px 12px 6px 6px;
+  background: var(--card);
+  box-shadow: 0 0 0 3px var(--brand);
+}
+/* Поднос и вафли */
+.sc-cells-board.tray {
+  width: 204px;
+  aspect-ratio: 1;
+}
+.sc-cells-stock {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 54px));
+  justify-content: center;
+  gap: 6px;
+}
+.sc-cells-wafer {
+  aspect-ratio: 1;
+  padding: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  box-shadow: 0 0 0 2px var(--line) inset;
+}
+button.sc-cells-wafer {
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--line), 0 4px 0 var(--line);
+}
+
+/* ---- конец: cells ---- */
+
+/* ---- сцены: Хитрый счёт (tricks) ---- */
+/* Место под рисунком есть всегда: он не сдвигается, когда появляются карточки или итог */
+.sc-tricks-below {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 66px;
+}
+.sc-tricks-below .scene-sum {
+  font-size: 34px;
+}
+:is(.sc-tricks-row, .sc-tricks-basket, .sc-tricks-column, .sc-tricks-stone, .sc-tricks-lift, .sc-tricks-sign, .sc-tricks-n, .sc-tricks-badger, .sc-tricks-mine) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+}
+button:is(.sc-tricks-row, .sc-tricks-basket, .sc-tricks-column, .sc-tricks-stone, .sc-tricks-lift, .sc-tricks-sign, .sc-tricks-n, .sc-tricks-badger, .sc-tricks-mine) {
+  cursor: pointer;
+}
+button:is(.sc-tricks-row, .sc-tricks-basket, .sc-tricks-column, .sc-tricks-stone, .sc-tricks-lift, .sc-tricks-sign, .sc-tricks-n, .sc-tricks-badger, .sc-tricks-mine):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--brand) 45%, transparent);
+  outline-offset: 4px;
+}
+/* Яйца в коробках */
+.sc-tricks-eggs {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  gap: 10px;
+  width: min(100%, 316px);
+}
+/* На месте мисок потом карточки: высота та же */
+.sc-tricks-eggs .sc-tricks-below {
+  min-height: 78px;
+}
+.sc-tricks-example {
+  aspect-ratio: 320 / 80;
+}
+.sc-tricks-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px;
+  border-radius: 18px;
+  box-shadow: 0 0 0 2px var(--line);
+}
+button:is(.sc-tricks-row, .sc-tricks-basket) {
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--line), 0 5px 0 var(--line);
+}
+.sc-tricks-row.off,
+.sc-tricks-basket.off,
+.sc-tricks-n.off {
+  opacity: 0.45;
+}
+.sc-tricks-count {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: 46px;
+  line-height: 1;
+}
+.sc-tricks-count b {
+  font-size: 29px;
+}
+.sc-tricks-count small {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.sc-tricks-boxes {
+  position: relative;
+  flex: 1;
+  aspect-ratio: 236 / 62;
+}
+.scene-art .sc-tricks-boxes > svg {
+  overflow: visible;
+}
+/* Добавленные яйца лежат ровно на пустых местах: доли рисунка 236 × 62 */
+.sc-tricks-pile {
+  position: absolute;
+}
+.sc-tricks-pile.in-18 {
+  left: 77.12%;
+  top: 50%;
+  width: 20.34%;
+}
+.sc-tricks-pile.in-23 {
+  left: 56.78%;
+  top: 8.06%;
+  width: 40.68%;
+}
+.sc-tricks-baskets {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+.sc-tricks-basket {
+  position: relative;
+  flex: 0 1 140px;
+  height: 78px;
+  border-radius: 18px;
+}
+.scene-art .sc-tricks-basket > svg {
+  position: absolute;
+  bottom: 6px;
+  left: 10%;
+  width: 80%;
+  height: 34px;
+}
+.sc-tricks-heap {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.sc-tricks-heap.n2 {
+  width: 40px;
+}
+.sc-tricks-heap.n7 {
+  width: 80px;
+}
+.scene-art :is(.sc-tricks-heap, .sc-tricks-pile) svg {
+  height: auto;
+}
+/* Стопки блинов */
+.sc-tricks-table {
+  align-self: center;
+  width: min(100%, 336px);
+}
+.sc-tricks-columns {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  height: 150px;
+}
+.sc-tricks-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  padding: 0 2px 4px;
+  border-radius: 14px;
+}
+.sc-tricks-column > b {
+  font-size: 24px;
+  line-height: 1.1;
+  text-align: center;
+}
+.scene-art :is(.sc-tricks-column, .sc-tricks-table) > svg {
+  flex: none;
+  height: auto;
+}
+.sc-tricks-column svg + svg {
+  margin-top: -9%;
+}
+.sc-tricks-column b + svg {
+  z-index: 1;
+}
+.sc-tricks-column .plate svg {
+  height: auto;
+}
+button.sc-tricks-column {
+  background: var(--gold-l);
+  box-shadow: 0 0 0 2px var(--gold) inset;
+}
+.sc-tricks-column.off {
+  opacity: 0.45;
+}
+.sc-tricks-column.lifted > svg {
+  transform: translateY(-10px);
+}
+/* Камни у двери */
+.sc-tricks-cave {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  gap: 8px;
+  width: min(100%, 330px);
+}
+.scene-art .sc-tricks-cave > svg {
+  height: auto;
+  border-radius: 16px;
+}
+.sc-tricks-stones,
+.sc-tricks-grass {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.sc-tricks-stone {
+  flex: 0 1 56px;
+  height: 54px;
+  border-radius: 18px;
+}
+.sc-tricks-stone.can {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.sc-tricks-stone.hole {
+  background: rgb(39 32 66 / 6%);
+  box-shadow: 0 0 0 2px var(--line) inset;
+}
+.sc-tricks-line {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 38px;
+  text-align: center;
+}
+.sc-tricks-line mark {
+  padding: 0 8px;
+  border-radius: 10px;
+  background: #ffe08a;
+  color: inherit;
+}
+.sc-tricks-grass {
+  align-self: center;
+  gap: 14px;
+  padding: 6px 26px;
+  border-radius: 20px;
+  background: #c8eab2;
+}
+.sc-tricks-grass .hole {
+  flex-basis: 56px;
+  background: rgb(255 255 255 / 45%);
+  box-shadow: 0 0 0 2px #9fc58a inset;
+}
+.sc-tricks-grass .sc-tricks-stone {
+  width: 56px;
+}
+.sc-tricks-extra {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 25px;
+  font-weight: 900;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+.sc-tricks-extra em {
+  display: block;
+  font-style: normal;
+  font-size: 16px;
+  font-weight: 700;
+}
+.sc-tricks-extra .sc-tricks-grass {
+  padding: 6px 10px;
+}
+/* Панда в лифте: лифт — доля рисунка дома 184 × 290 */
+.sc-tricks-ride {
+  display: grid;
+  grid-template-columns: minmax(0, 190px) minmax(110px, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.sc-tricks-house {
+  position: relative;
+}
+.scene-art .sc-tricks-house > svg {
+  height: auto;
+}
+.sc-tricks-lift {
+  position: absolute;
+  z-index: 2;
+  left: 41.85%;
+  width: 30.43%;
+  height: 11.72%;
+  border-radius: 8px;
+}
+button.sc-tricks-lift {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+/* Этаж ниже 44 точек, поэтому нажимается и место вокруг лифта */
+button.sc-tricks-lift::after {
+  content: '';
+  position: absolute;
+  inset: -9px -4px;
+}
+.sc-tricks-sums {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 22px;
+}
+.sc-tricks-sums p {
+  min-height: 34px;
+}
+.sc-tricks-sums p b {
+  font-size: 26px;
+}
+.sc-tricks-two {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 56px;
+  font-size: 40px;
+  line-height: 1;
+}
+.sc-tricks-sign {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  font-weight: 900;
+  line-height: 44px;
+  text-align: center;
+}
+button.sc-tricks-sign {
+  background: var(--card);
+  box-shadow: 0 0 0 3px var(--gold), 0 5px 0 2px var(--gold);
+}
+.sc-tricks-sign.minus,
+.sc-tricks-sum i.minus {
+  color: #d43d43;
+}
+.sc-tricks-sign.flip {
+  animation: sc-tricks-flip 0.6s ease-in-out;
+}
+@keyframes sc-tricks-flip {
+  from {
+    transform: rotate(-90deg);
+  }
+}
+.sc-tricks-long {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  gap: 14px;
+  width: min(100%, 330px);
+}
+.scene-art .sc-tricks-long > svg {
+  height: auto;
+}
+.sc-tricks-sum {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 36px;
+  font-weight: 900;
+}
+.sc-tricks-sum i {
+  font-style: normal;
+}
+.sc-tricks-n {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 54px;
+  border-radius: 16px;
+}
+button.sc-tricks-n {
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--line), 0 5px 0 var(--line);
+}
+.sc-tricks-n.hit {
+  background: var(--gold-l);
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.sc-tricks-half {
+  display: flex;
+  justify-content: space-around;
+  min-height: 34px;
+  font-size: 25px;
+  font-weight: 900;
+}
+/* Барсук и ворота: места — доли рисунка 330 × 168 */
+.sc-tricks-road {
+  position: relative;
+  align-self: center;
+  width: min(100%, 340px);
+}
+.scene-art .sc-tricks-road > svg {
+  height: auto;
+}
+.sc-tricks-badger {
+  position: absolute;
+  z-index: 2;
+  bottom: 23%;
+  width: 22.4%;
+  margin-left: -11.2%;
+  border-radius: 20px;
+}
+.sc-tricks-badger.behind {
+  margin-left: 0;
+}
+button.sc-tricks-badger {
+  background: rgb(255 243 214 / 80%);
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.sc-tricks-badger.walked {
+  animation: sc-tricks-walk 0.6s ease-in-out;
+}
+@keyframes sc-tricks-walk {
+  from {
+    transform: translateX(var(--from));
+  }
+}
+.sc-tricks-taken {
+  position: absolute;
+  z-index: 3;
+  bottom: 2%;
+}
+.sc-tricks-taken.ten {
+  left: 60%;
+  width: 19.5%;
+}
+.sc-tricks-taken.four {
+  bottom: 5%;
+  left: 19.7%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  width: 21.2%;
+}
+.sc-tricks-trays {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-self: center;
+  gap: 10px;
+  width: min(100%, 320px);
+}
+.sc-tricks-mine {
+  position: relative;
+  aspect-ratio: 150 / 66;
+  border-radius: 14px;
+}
+.sc-tricks-mine.gone {
+  box-shadow: 0 0 0 2px var(--line) inset;
+}
+button.sc-tricks-mine {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.sc-tricks-mine i {
+  position: absolute;
+  width: 18.67%;
+  aspect-ratio: 1;
+}
+/* Подносы с карточками и цепочка занимают одно место: дорога не сдвигается */
+.sc-tricks-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 146px;
+}
+.scene-art .sc-tricks-bottom > svg {
+  max-width: 340px;
+  height: auto;
+}
+/* ---- конец: tricks ---- */
+
+/* ---- сцены: Расстановки по правилам (arrange) ---- */
+/* Кнопка — объёмная, просто место — плоское: размер у них один, рисунок не прыгает */
+:is(.sc-arrange-spot, .sc-arrange-guest, .sc-arrange-row, .sc-arrange-gift, .sc-arrange-cell, .sc-arrange-kind, .sc-arrange-bowl, .sc-arrange-pick, .sc-arrange-cloud) {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+}
+button:is(.sc-arrange-spot, .sc-arrange-guest, .sc-arrange-row, .sc-arrange-gift, .sc-arrange-cell, .sc-arrange-kind, .sc-arrange-bowl, .sc-arrange-pick, .sc-arrange-cloud) {
+  cursor: pointer;
+}
+button:is(.sc-arrange-spot, .sc-arrange-guest, .sc-arrange-row, .sc-arrange-gift, .sc-arrange-cell, .sc-arrange-kind, .sc-arrange-bowl, .sc-arrange-cloud):active {
+  transform: translateY(3px);
+}
+button:is(.sc-arrange-spot, .sc-arrange-guest, .sc-arrange-row, .sc-arrange-gift, .sc-arrange-cell, .sc-arrange-kind, .sc-arrange-bowl, .sc-arrange-pick, .sc-arrange-cloud):focus-visible {
+  z-index: 5;
+  outline: 3px solid color-mix(in srgb, var(--brand) 55%, transparent);
+  outline-offset: 3px;
+}
+/* Кто за кем: четыре места, под ними гости со словами */
+.sc-arrange-seats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 78px));
+  justify-content: center;
+  gap: 8px;
+}
+.sc-arrange-seat {
+  text-align: center;
+}
+.sc-arrange-seat small {
+  display: block;
+  margin-top: 9px;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 18px;
+}
+.sc-arrange-seat .name {
+  font-size: 14px;
+  font-weight: 800;
+}
+.sc-arrange-spot {
+  display: block;
+  width: 100%;
+  height: 78px;
+  padding: 5px;
+  border-radius: 18px;
+}
+.sc-arrange-spot.empty,
+.sc-arrange-spot.off {
+  box-shadow: 0 0 0 2px var(--line) inset;
+}
+.sc-arrange-spot.off {
+  background: var(--line);
+}
+button.sc-arrange-spot {
+  background: var(--card);
+  box-shadow: 0 0 0 3px var(--gold), 0 5px 0 3px var(--gold);
+}
+.sc-arrange-guests {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 200px));
+  justify-content: center;
+  gap: 10px;
+}
+.sc-arrange-guest {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 80px;
+  padding: 5px;
+  border-radius: 18px;
+}
+button.sc-arrange-guest {
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--line), 0 5px 0 var(--line);
+}
+.scene-art button.sc-arrange-guest.glow {
+  box-shadow: 0 0 0 3px var(--gold), 0 6px 0 3px var(--gold);
+}
+.sc-arrange-guest.off {
+  opacity: 0.45;
+}
+.sc-arrange-pic {
+  flex: 0 0 52px;
+  height: 66px;
+}
+.sc-arrange-guest.gone .sc-arrange-pic {
+  opacity: 0.2;
+}
+.sc-arrange-says {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 2px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.sc-arrange-says::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: calc(50% - 6px);
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  border-left: 2px solid var(--line);
+  border-bottom: 2px solid var(--line);
+  transform: rotate(45deg);
+}
+.sc-arrange-line {
+  height: 38px;
+}
+.sc-arrange-line .scene-sum {
+  font-size: 32px;
+}
+/* Кому что: таблица, минус ложится поверх подарка */
+.sc-arrange-table {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.sc-arrange-row {
+  display: grid;
+  grid-template: auto 1fr / 64px 1fr;
+  gap: 2px 10px;
+  width: min(100%, 400px);
+  height: 110px;
+  margin: 0 auto;
+  padding: 7px 10px 9px 8px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--line);
+}
+button.sc-arrange-row {
+  box-shadow: 0 0 0 2px var(--line), 0 5px 0 var(--line);
+}
+.sc-arrange-row.now {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.sc-arrange-row.dim {
+  opacity: 0.5;
+}
+.sc-arrange-face {
+  grid-row: 1 / span 2;
+  align-self: center;
+  height: 76px;
+}
+.sc-arrange-told {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 24px;
+}
+.sc-arrange-told.known {
+  font-size: 18px;
+  font-weight: 900;
+}
+.sc-arrange-gifts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.sc-arrange-gift {
+  position: relative;
+  height: 66px;
+  padding: 6px;
+  border-radius: 16px;
+}
+button.sc-arrange-gift {
+  background: #fff;
+  box-shadow: 0 0 0 2px #cfc8e6, 0 4px 0 #cfc8e6;
+}
+.sc-arrange-gift.off svg,
+.sc-arrange-kind.off svg {
+  opacity: 0.3;
+}
+.sc-arrange-minus {
+  position: absolute;
+  z-index: 3;
+  inset: calc(50% - 7px) auto auto calc(50% - 21px);
+  width: 42px;
+  height: 14px;
+  border: 3px solid #fff;
+  border-radius: 8px;
+  background: #d43d43;
+}
+.sc-arrange-plus {
+  position: absolute;
+  z-index: 3;
+  right: -4px;
+  top: -6px;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background:
+    linear-gradient(#fff, #fff) center / 12px 4px no-repeat,
+    linear-gradient(#fff, #fff) center / 4px 12px no-repeat,
+    #168a5b;
+}
+/* Без повторов: противень и коробка с печеньем */
+.sc-arrange-tray {
+  display: grid;
+  grid-template-columns: repeat(4, var(--cell));
+  align-self: center;
+  gap: 4px;
+  padding: 7px;
+  border-radius: 20px;
+  background: #5d6784;
+  --cell: 57px;
+}
+.sc-arrange-cell {
+  height: var(--cell);
+  padding: 4px;
+  border-radius: 12px;
+  background: #7d88a8;
+}
+.sc-arrange-cell.lit {
+  background: #ffe7ae;
+}
+.sc-arrange-cell.hole {
+  display: grid;
+  place-items: center;
+  border: 3px dashed var(--gold-d);
+  background: #fff;
+  font-size: 32px;
+  line-height: 1;
+}
+.sc-arrange-cell.off {
+  background: #67718f;
+}
+button.sc-arrange-cell {
+  box-shadow: 0 0 0 3px #fff inset;
+}
+button.sc-arrange-cell.lit {
+  background: #fff;
+  box-shadow: 0 0 0 3px var(--gold), 0 6px 0 2px var(--gold-d);
+}
+.sc-arrange-box {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.sc-arrange-kind {
+  width: 66px;
+  padding: 4px 2px 3px;
+  border-radius: 16px;
+}
+.sc-arrange-kind span {
+  position: relative;
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+}
+.sc-arrange-kind b {
+  font-size: 15px;
+  line-height: 20px;
+}
+button.sc-arrange-kind {
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--line), 0 5px 0 var(--line);
+}
+/* Числа по местам: две скатерти, угловая тарелка лежит на обеих */
+.sc-arrange-cloth {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, var(--dish));
+  grid-template-rows: repeat(3, var(--dish));
+  align-self: center;
+  --dish: 70px;
+}
+@media (min-width: 350px) {
+  .sc-arrange-cloth {
+    --dish: 76px;
+  }
+}
+.sc-arrange-cloth > i {
+  border-radius: 20px;
+}
+.sc-arrange-cloth > .row {
+  grid-area: 1 / 1 / 2 / 5;
+}
+.sc-arrange-cloth > .column {
+  grid-area: 1 / 4 / 4 / 5;
+}
+.sc-arrange-cloth > i.row {
+  background: #a9cdf7;
+}
+.sc-arrange-cloth > i.column {
+  background: rgb(255 201 74 / 72%);
+}
+.sc-arrange-cloth > i.rest {
+  opacity: 0.4;
+}
+.sc-arrange-tag {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.sc-arrange-tag b {
+  font-size: 26px;
+}
+.sc-arrange-cloth > .sc-arrange-tag.row {
+  grid-area: 1 / 1;
+}
+.sc-arrange-cloth > .sc-arrange-tag.column {
+  grid-area: 2 / 3 / 4 / 4;
+}
+.sc-arrange-plate {
+  position: relative;
+  margin: 4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px #cfd3e6, 0 0 0 7px #fff inset, 0 0 0 8px #e4e7f3 inset;
+}
+.scene-art .sc-arrange-plate.glow {
+  background: #fff;
+  box-shadow: 0 0 0 4px var(--gold);
+}
+.sc-arrange-plate.p1 {
+  grid-area: 1 / 2;
+}
+.sc-arrange-plate.p2 {
+  grid-area: 1 / 3;
+}
+.sc-arrange-plate.corner {
+  grid-area: 1 / 4;
+}
+.sc-arrange-plate.p4 {
+  grid-area: 2 / 4;
+}
+.sc-arrange-plate.end {
+  grid-area: 3 / 4;
+}
+.sc-arrange-plate span {
+  position: absolute;
+  width: 18px;
+  height: 20px;
+  margin: -10px 0 0 -9px;
+}
+.sc-arrange-plate b {
+  position: absolute;
+  z-index: 3;
+  right: -4px;
+  bottom: -4px;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 18px;
+  line-height: 25px;
+  text-align: center;
+}
+.sc-arrange-plate.none b {
+  right: calc(50% - 15px);
+  bottom: calc(50% - 15px);
+  width: 30px;
+  height: 30px;
+  background: none;
+  color: var(--muted);
+  font-size: 30px;
+  line-height: 30px;
+}
+.sc-arrange-bowl {
+  display: flex;
+  grid-area: 2 / 1 / 4 / 3;
+  align-self: center;
+  justify-self: center;
+  align-items: flex-start;
+  justify-content: center;
+  width: 124px;
+  height: 100px;
+  padding: 14px 12px 0;
+  border-radius: 24px 24px 56px 56px;
+  background: #8fc7b4;
+  box-shadow: 0 0 0 5px #6fae99 inset;
+}
+button.sc-arrange-bowl {
+  box-shadow: 0 0 0 5px #6fae99 inset, 0 0 0 4px var(--gold), 0 6px 0 4px var(--gold);
+}
+.sc-arrange-stock {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 4px;
+}
+.sc-arrange-stock span {
+  width: 26px;
+  height: 29px;
+}
+.sc-arrange-pick {
+  z-index: 4;
+  border-radius: 20px;
+  box-shadow: 0 0 0 4px var(--brand);
+}
+.sc-arrange-pick.row {
+  grid-area: 1 / 1 / 2 / 4;
+}
+.sc-arrange-pick.column {
+  grid-area: 2 / 4 / 4 / 5;
+}
+.sc-arrange-pick:active {
+  background: rgb(39 32 66 / 12%);
+}
+.sc-arrange-below {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  height: 104px;
+}
+.sc-arrange-below .scene-sum {
+  font-size: 36px;
+}
+.sc-arrange-count {
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 36px;
+}
+/* Ходы и лабиринты: семь облаков, слева дуги вверх, справа вниз */
+.sc-arrange-sky {
+  display: flex;
+  justify-content: center;
+  margin: 0 -8px;
+  padding: 6px 0;
+  border-radius: 24px;
+  background: linear-gradient(#a8d6fb, #dff1ff);
+}
+.sc-arrange-air {
+  position: relative;
+  flex: none;
+  width: 288px;
+  height: 340px;
+}
+.sc-arrange-air > svg {
+  position: absolute;
+  inset: 0;
+}
+.sc-arrange-cloud {
+  position: absolute;
+  left: 34px;
+  width: 152px;
+  height: 46px;
+}
+.sc-arrange-cloud > svg {
+  position: absolute;
+  inset: 0;
+  opacity: 0.75;
+}
+button.sc-arrange-cloud > svg {
+  opacity: 1;
+  filter: drop-shadow(0 3px 0 #7fb0da);
+}
+.sc-arrange-cloud.off > svg {
+  opacity: 0.4;
+}
+.sc-arrange-cloud.from > svg {
+  opacity: 1;
+  filter: drop-shadow(0 0 2px var(--gold-d));
+}
+.sc-arrange-cloud.from > svg path {
+  fill: #fff0c4;
+}
+.sc-arrange-cloud > b {
+  position: absolute;
+  left: 14px;
+  top: 15px;
+  font-size: 24px;
+  line-height: 28px;
+}
+.sc-arrange-cloud > i {
+  position: absolute;
+  z-index: 3;
+  right: 6px;
+  top: 10px;
+  width: 33px;
+  height: 33px;
+  font-style: normal;
+}
+.sc-arrange-riders {
+  position: absolute;
+  z-index: 2;
+  left: 32px;
+  bottom: 5px;
+  display: flex;
+  height: 42px;
+}
+.sc-arrange-riders svg {
+  width: auto;
+}
+.sc-arrange-rule {
+  position: absolute;
+  right: -5px;
+  top: 4px;
+  width: 69px;
+  padding: 6px 2px;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+.sc-arrange-rule b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 8px;
+  font-size: 18px;
+}
+.sc-arrange-rule b svg {
+  width: 17px;
+  height: 21px;
+}
+.sc-arrange-rule .up {
+  color: #a8480a;
+}
+.sc-arrange-rule .down {
+  color: #1f55ad;
+}
+.sc-arrange-total {
+  position: absolute;
+  right: -5px;
+  bottom: 8px;
+  width: 69px;
+  padding: 6px 0;
+  border-radius: 14px;
+  background: var(--gold-l);
+  box-shadow: 0 0 0 3px var(--gold);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+}
+.sc-arrange-total b {
+  display: block;
+  font-size: 36px;
+  line-height: 1;
+}
+/* На узком экране реплика выше на строку: рисунки чуть меньше, чтобы не прокручивать */
+@media (max-width: 349px) {
+  .sc-arrange-tray {
+    --cell: 54px;
+  }
+  .sc-arrange-row {
+    grid-template-columns: 58px 1fr;
+    column-gap: 6px;
+    height: 105px;
+  }
+  .sc-arrange-told {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .sc-arrange-tag.column {
+    font-size: 14px;
+  }
+  .sc-arrange-table {
+    gap: 7px;
+  }
+  .sc-arrange-sky {
+    padding: 0;
+  }
+  .sc-arrange-spot {
+    height: 74px;
+  }
+  .sc-arrange-guest {
+    height: 78px;
+  }
+  .sc-arrange-pic {
+    flex-basis: 44px;
+  }
+  .sc-arrange-says {
+    font-size: 14px;
+  }
+  .sc-arrange-seat .name {
+    font-size: 13px;
+  }
+}
+
+/* ---- конец: arrange ---- */
+
+/* ---- сцены: Взгляд и пространство (space) ---- */
+/* Место под рисунком одной высоты на всех экранах сцены: рисунок не прыгает */
+.sc-space-below {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 72px;
+}
+.sc-space-below.cards {
+  height: 124px;
+}
+:is(.sc-space-below, .sc-space-drift) .scene-sum {
+  font-size: 32px;
+}
+.sc-space-board .scene-sum {
+  font-size: 26px;
+}
+:is(.sc-space-spot, .sc-space-shelf, .sc-space-place, .sc-space-letter, .sc-space-card, .sc-space-piece, .sc-space-floe, .sc-space-hole, .sc-space-book) {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+button:is(.sc-space-spot, .sc-space-shelf, .sc-space-place, .sc-space-letter, .sc-space-card, .sc-space-piece, .sc-space-floe, .sc-space-hole, .sc-space-book) {
+  cursor: pointer;
+}
+button:is(.sc-space-spot, .sc-space-shelf, .sc-space-place, .sc-space-letter, .sc-space-card, .sc-space-piece, .sc-space-floe, .sc-space-hole, .sc-space-book):focus-visible {
+  z-index: 5;
+  outline: 3px solid #4a31bf;
+  outline-offset: 2px;
+}
+/* Два шкафа: полка — один ряд на оба, между ними место для числа */
+.sc-space-cabinets {
+  --board: #a8653a;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 24px;
+  align-self: center;
+  width: min(100%, 340px);
+}
+.sc-space-cabinets > i {
+  height: 14px;
+  margin: 0 -2px;
+  border-radius: 8px 8px 0 0;
+  background: #8d4f2a;
+}
+.sc-space-shelf {
+  position: relative;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 24px 1fr;
+  align-items: stretch;
+  width: 100%;
+}
+.sc-space-side {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #ffe9c4;
+  box-shadow: 4px 0 0 var(--board) inset, -4px 0 0 var(--board) inset, 0 -7px 0 var(--board) inset;
+}
+.sc-space-spot {
+  position: relative;
+  height: 59px;
+  padding: 6px 4px 11px;
+}
+.sc-space-shelf.now .sc-space-side {
+  background: #fff;
+}
+.sc-space-shelf.now .sc-space-side,
+.sc-space-shelf.next {
+  z-index: 1;
+}
+.sc-space-shelf.now {
+  z-index: 1;
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.sc-space-shelf.next {
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px var(--brand);
+}
+.sc-space-shelf.later .sc-space-spot > * {
+  opacity: 0.3;
+}
+.sc-space-spot.off > * {
+  opacity: 0.25;
+}
+.sc-space-spot.diff::after {
+  content: '';
+  position: absolute;
+  inset: 2px 1px 5px;
+  border: 4px solid #d43d43;
+  border-radius: 50%;
+}
+.sc-space-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+}
+.scene-art .sc-space-count svg {
+  width: 22px;
+  height: 32px;
+}
+.sc-space-cabinets.sum .sc-space-count {
+  background: var(--gold-l);
+}
+/* Бабочка и баночка с краской */
+.sc-space-wings {
+  position: relative;
+  align-self: center;
+  width: min(100%, 350px);
+  aspect-ratio: 288 / 196;
+}
+.scene-art .sc-space-wings > svg {
+  position: absolute;
+  left: -3.47%;
+  width: 106.94%;
+}
+.sc-space-dot,
+.sc-space-place,
+.sc-space-step {
+  position: absolute;
+  width: 15.28%;
+  aspect-ratio: 1;
+}
+.sc-space-dot {
+  padding: 1%;
+}
+.sc-space-dot.look::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--gold);
+  border-radius: 50%;
+  background: #fff;
+  animation: sc-space-look 1.2s ease-in-out infinite;
+}
+@keyframes sc-space-look {
+  50% {
+    transform: scale(1.12);
+  }
+}
+.sc-space-place {
+  z-index: 3;
+  border-radius: 50%;
+}
+.sc-space-place i {
+  position: absolute;
+  inset: 11%;
+  border: 3px solid #2f6f9f;
+  border-radius: 50%;
+  background: #fff;
+}
+.sc-space-place.off i {
+  border-color: #a5b6c2;
+  background: #d5e0e8;
+}
+.sc-space-place.off i::after {
+  content: '';
+  position: absolute;
+  inset: 44% 14%;
+  border-radius: 2px;
+  background: #d43d43;
+  transform: rotate(-45deg);
+}
+.sc-space-step {
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 900;
+}
+.sc-space-step.light {
+  color: #fff;
+}
+.sc-space-jar {
+  position: relative;
+  width: 94px;
+  height: 72px;
+}
+.scene-art .sc-space-jar svg + svg {
+  position: absolute;
+  top: 29px;
+  left: 27px;
+  width: 40px;
+  height: 40px;
+}
+/* Магнитные буквы */
+.sc-space-board {
+  align-self: center;
+  width: min(100%, 360px);
+  padding: 14px 6px 6px;
+  border: 5px solid #b9c3d3;
+  border-radius: 18px;
+  background: #fff;
+}
+.sc-space-magnets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.sc-space-magnet {
+  min-width: 0;
+}
+.sc-space-letter {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 16px;
+}
+button.sc-space-letter {
+  background: var(--card);
+  box-shadow: 0 0 0 3px var(--brand), 0 6px 0 var(--brand);
+}
+.sc-space-letter i {
+  position: absolute;
+  z-index: 3;
+  top: -13px;
+  right: -11px;
+  width: 32px;
+  height: 32px;
+}
+.sc-space-magnet small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+  line-height: 1;
+}
+.scene-art .sc-space-magnet small svg {
+  width: 28px;
+  height: 28px;
+}
+.sc-space-card {
+  width: 96px;
+  height: 100px;
+  padding: 2px;
+  border-radius: 18px;
+}
+button.sc-space-card {
+  box-shadow: 0 0 0 2px var(--line), 0 5px 0 var(--line);
+  background: var(--card);
+}
+.sc-space-card.off {
+  opacity: 0.35;
+}
+/* Следы поворотов: четыре положения буквы по порядку */
+.sc-space-trail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 66px));
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.sc-space-trail span {
+  aspect-ratio: 1;
+  border-radius: 14px;
+  background: #f1eff8;
+}
+.sc-space-trail span > svg {
+  opacity: 0.5;
+}
+.sc-space-trail .empty {
+  background: none;
+  box-shadow: 0 0 0 2px var(--line) inset;
+}
+.sc-space-trail .here {
+  background: var(--gold-l);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.sc-space-trail .here > svg {
+  opacity: 1;
+}
+/* Льдина */
+.sc-space-water {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  align-self: center;
+  width: min(100%, 340px);
+  padding: 14px 8px 10px;
+  border-radius: 22px;
+  background: #8fcdf0;
+}
+.scene-art .sc-space-water > svg {
+  position: absolute;
+  inset: 0;
+}
+.sc-space-outline {
+  position: relative;
+  width: 144px;
+  height: 144px;
+}
+.sc-space-outline > .whole,
+.sc-space-outline > .part {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 113.64%;
+  height: 113.64%;
+  transform: translate(-50%, -50%);
+}
+.sc-space-outline > .part {
+  left: 66.67%;
+}
+.sc-space-hole {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 33.34%;
+  height: 33.34%;
+  border: 2px dashed #fff;
+  background: rgb(255 255 255 / 22%);
+  font-size: 28px;
+  font-weight: 900;
+}
+.sc-space-hole.found {
+  border: 3px solid var(--gold);
+  background: var(--gold-l);
+}
+button.sc-space-hole {
+  border: 3px dashed #1f5f8a;
+  background: rgb(255 255 255 / 62%);
+}
+.sc-space-drift {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 154px;
+}
+.sc-space-piece {
+  width: 163.6px;
+  height: 163.6px;
+  animation: sc-space-bob 2.4s ease-in-out infinite;
+}
+@keyframes sc-space-bob {
+  50% {
+    transform: translateY(-5px) rotate(2deg);
+  }
+}
+.sc-space-floe {
+  width: 86px;
+  height: 86px;
+  border-radius: 18px;
+}
+button.sc-space-floe {
+  background: #b3ddf4;
+  box-shadow: 0 0 0 2px #2f7fb0, 0 5px 0 #2f7fb0;
+}
+button.sc-space-floe.now {
+  box-shadow: 0 0 0 4px var(--brand), 0 7px 0 var(--brand);
+}
+.sc-space-floe.off {
+  opacity: 0.4;
+}
+/* Книги внахлёст и полка для снятых */
+.sc-space-pile {
+  position: relative;
+  align-self: center;
+  width: min(100%, 320px);
+  aspect-ratio: 288 / 228;
+}
+.sc-space-book,
+.sc-space-gone {
+  position: absolute;
+  width: 31.94%;
+  aspect-ratio: 92 / 110;
+  border-radius: 9px;
+}
+.sc-space-gone {
+  border: 2px dashed #a9a2c4;
+}
+.sc-space-book > svg {
+  filter: drop-shadow(2px 3px 2px rgb(39 32 66 / 30%));
+}
+.sc-space-book.off > svg {
+  filter: grayscale(0.85) brightness(1.25) contrast(0.6);
+}
+.sc-space-book.stuck > svg {
+  animation: sc-space-stuck 0.5s ease-in-out;
+}
+@keyframes sc-space-stuck {
+  20%,
+  60% {
+    transform: translateX(-5px) rotate(-2deg);
+  }
+  40%,
+  80% {
+    transform: translateX(5px) rotate(2deg);
+  }
+}
+.sc-space-book i {
+  position: absolute;
+  z-index: 3;
+  top: -8px;
+  right: -6px;
+  width: 34px;
+  height: 34px;
+}
+.sc-space-pile > .scene-nums {
+  position: absolute;
+  top: 40%;
+  right: 0;
+  gap: 6px;
+}
+.sc-space-rack {
+  display: grid;
+  grid-template-columns: repeat(3, 50px);
+  justify-content: center;
+  gap: 16px;
+  width: 250px;
+  padding: 4px 10px 0;
+  border-bottom: 10px solid #a8653a;
+  border-radius: 4px;
+}
+.sc-space-rack span {
+  height: 58px;
+  border: 2px dashed #a9a2c4;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+}
+.sc-space-rack span:not(:empty) {
+  border-color: transparent;
+}
+
+/* ---- конец: space ---- */
+
+/* ---- сцены: Чётность (2 класс) (parity) ---- */
+/* Место под рисунком одной высоты на всех экранах сцены: медвежата, венок и снеговики не прыгают */
+.sc-parity-below {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 74px;
+}
+.sc-parity-below.tall {
+  flex-direction: column;
+  justify-content: flex-start;
+  height: 128px;
+}
+.sc-parity-word {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  max-width: 132px;
+  min-width: 0;
+  height: 54px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.2;
+}
+.sc-parity-word.out {
+  color: var(--muted);
+}
+.sc-parity-word.out::after {
+  content: '';
+  position: absolute;
+  inset: 25px 8px auto;
+  height: 4px;
+  border-radius: 3px;
+  background: #d43d43;
+  transform: rotate(-10deg);
+}
+button:is(.sc-parity-word, .sc-parity-pile, .sc-parity-man, .sc-parity-row) {
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--line), 0 5px 0 var(--line);
+  cursor: pointer;
+}
+button:is(.sc-parity-word, .sc-parity-pile, .sc-parity-man, .sc-parity-row, .sc-parity-bear):active {
+  transform: translateY(4px);
+}
+:is(.sc-parity-word, .sc-parity-pile, .sc-parity-man, .sc-parity-row, .sc-parity-bear):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--brand) 45%, transparent);
+  outline-offset: 2px;
+}
+/* Санки: три колонки, ждущие медвежата занимают две */
+.sc-parity-snow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 100px));
+  align-items: end;
+  justify-content: center;
+  align-self: center;
+  gap: 4px 8px;
+  width: min(100%, 340px);
+  padding: 6px 4px 8px;
+  border-radius: 22px;
+  background: linear-gradient(#d9ecfb, #f7fbff);
+}
+.sc-parity-team {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding-left: 6px;
+  color: #a92c33;
+  font-size: 17px;
+  line-height: 1.2;
+}
+.sc-parity-team.blue {
+  color: #2453ad;
+}
+.sc-parity-sled {
+  position: relative;
+  aspect-ratio: 100 / 67;
+  border-radius: 14px;
+}
+.sc-parity-sled.later {
+  visibility: hidden;
+}
+.sc-parity-sled i {
+  position: absolute;
+  bottom: 22%;
+  left: 7%;
+  width: 40%;
+  aspect-ratio: 64 / 84;
+}
+.sc-parity-sled i + i {
+  left: 48%;
+}
+.sc-parity-sled i.empty {
+  bottom: 34%;
+  height: 50%;
+  aspect-ratio: auto;
+  border: 2px dashed #8fb0cf;
+  border-radius: 14px;
+}
+/* Санки — поверх медвежат: сидящих видно до пояса */
+.scene-art .sc-parity-sled > svg {
+  position: absolute;
+  z-index: 3;
+  bottom: 0;
+  height: auto;
+}
+.sc-parity-wait {
+  grid-column: span 2;
+  align-self: center;
+  display: flex;
+  justify-content: space-evenly;
+  color: #46506b;
+  font-size: 17px;
+  line-height: 1.2;
+}
+.sc-parity-bear {
+  width: 48px;
+  height: 60px;
+  padding: 2px 3px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+}
+button.sc-parity-bear {
+  background: var(--card);
+  box-shadow: 0 0 0 2px #bcd5ea, 0 4px 0 #bcd5ea;
+  cursor: pointer;
+}
+.sc-parity-bear.empty {
+  border: 2px dashed #a9c4dd;
+}
+.sc-parity-total {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  justify-content: center;
+  justify-items: center;
+  column-gap: 8px;
+}
+.sc-parity-total b {
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.sc-parity-total small {
+  font-size: 15px;
+  font-weight: 800;
+}
+/* Венок: ряд и круг на одном поле, цветок занимает 14% ширины */
+.sc-parity-field {
+  position: relative;
+  align-self: center;
+  width: min(100%, 340px);
+  aspect-ratio: 328 / 212;
+  border-radius: 22px;
+  background: #eef7e2;
+}
+.scene-art .sc-parity-field > svg {
+  position: absolute;
+  inset: 0;
+}
+.sc-parity-flower {
+  position: absolute;
+  width: 14.02%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.sc-parity-flower.moved {
+  animation: sc-parity-move 0.7s ease-in-out;
+}
+@keyframes sc-parity-move {
+  from {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+/* Ряд сгибается в венок: каждый цветок идёт по дуге, стебель и числа видны, когда цветы дошли */
+.sc-parity-flower.bent {
+  animation: sc-parity-bend 1.1s;
+}
+@keyframes sc-parity-bend {
+  from {
+    transform: translate(var(--dx), var(--dy));
+    animation-timing-function: ease-in;
+  }
+  50% {
+    transform: translate(var(--mx), var(--my));
+    animation-timing-function: ease-out;
+  }
+}
+.sc-parity-field.bending > :is(svg, .sc-parity-middle) {
+  animation: sc-parity-late 1.4s;
+}
+@keyframes sc-parity-late {
+  from,
+  70% {
+    opacity: 0;
+  }
+}
+.sc-parity-flower.empty {
+  border: 2px dashed #a3c587;
+}
+.sc-parity-flower.next {
+  border: 3px solid var(--gold);
+  background: #fff;
+}
+.sc-parity-row {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+}
+button.sc-parity-row {
+  background: #f7fcef;
+}
+.scene-art .sc-parity-row > svg {
+  position: absolute;
+  inset: 0;
+}
+.sc-parity-middle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+.sc-parity-count {
+  display: flex;
+  gap: 26px;
+  font-size: 34px;
+  line-height: 1;
+}
+.sc-parity-count span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.scene-art .sc-parity-count svg {
+  width: 44px;
+  height: 44px;
+}
+.sc-parity-middle .sc-parity-count {
+  flex-direction: column;
+  gap: 6px;
+  font-size: 26px;
+}
+.scene-art .sc-parity-middle .sc-parity-count svg {
+  width: 30px;
+  height: 30px;
+}
+.sc-parity-pile {
+  flex: 0 1 150px;
+  min-width: 0;
+  padding: 8px 6px 6px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.2;
+  text-align: center;
+}
+.sc-parity-pile span {
+  display: flex;
+  justify-content: center;
+}
+.scene-art .sc-parity-pile svg {
+  width: 44px;
+  height: 44px;
+  margin: 0 -4px;
+}
+.sc-parity-pile.out {
+  opacity: 0.4;
+}
+.sc-parity-mini {
+  text-align: center;
+  font-size: 18px;
+}
+.sc-parity-mini span {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+.scene-art .sc-parity-mini svg {
+  width: 32px;
+  height: 32px;
+}
+/* Снеговики и пуговицы */
+.sc-parity-men {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 104px));
+  justify-content: center;
+  gap: 8px;
+}
+.sc-parity-man {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 18px;
+  background: #e3f0fb;
+  color: var(--ink);
+  line-height: 1.1;
+}
+.sc-parity-man > span {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 100 / 156;
+}
+.sc-parity-man i {
+  position: absolute;
+  width: 19%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.sc-parity-man i.empty,
+.sc-parity-board i.empty {
+  border: 2px dashed #9d8fd6;
+}
+.sc-parity-man b {
+  font-size: 26px;
+  font-weight: 900;
+}
+.sc-parity-man small {
+  font-size: 15px;
+  font-weight: 800;
+  color: #14704a;
+}
+.sc-parity-man.even small {
+  color: #b9343a;
+}
+.sc-parity-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: #a8653a;
+  color: #fff;
+  font-size: 19px;
+  line-height: 1.2;
+}
+.sc-parity-box span {
+  display: flex;
+  gap: 8px;
+}
+.sc-parity-box i,
+.sc-parity-board i {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+.sc-parity-box i {
+  background: #7d4524;
+}
+.sc-parity-box.shut {
+  opacity: 0.55;
+}
+.sc-parity-board {
+  display: flex;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--line);
+}
+.sc-parity-board i:last-child {
+  margin-left: 26px;
+}
+.sc-parity-line {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 44px;
+}
+/* ---- конец: parity ---- */
+
 /* Место кнопки остаётся и тогда, когда её нет: рисунок не сдвигается */
 .scene-foot {
   position: sticky;

@@ -2,13 +2,12 @@
 // Дорога — ряд клеток по метру. Герой — кнопка, пока его очередь; одно нажатие — один ход одного героя.
 // Место героя считается по носу: у встретившихся нос к носу и у догнавшего рисунки не закрывают друг друга.
 
-import { shine, sum, svg } from './draw.js';
+import { ELEPHANT, EYE, shine, sum, svg } from './draw.js';
 
 /** При переносе строки число не отрывается от соседнего слова или знака, а тире не начинает строку. */
 const tie = say => say.replace(/(\d|[+−=]) (?=\S)/g, '$1\u00a0').replace(/ (?=[+−=—])/g, '\u00a0');
 
 // ---------- рисунки: ёжик, слонёнок и котёнок смотрят вправо, мышонок — влево ----------
-const EYE = (x, y, r = 3.4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#272042"/><circle cx="${x + r * 0.35}" cy="${y - r * 0.4}" r="${r * 0.35}" fill="#fff"/>`;
 const HEDGEHOG = svg(
   '0 0 112 88',
   `<g fill="#8a5a3a"><rect x="24" y="70" width="15" height="15" rx="7"/><rect x="64" y="70" width="15" height="15" rx="7"/></g>
@@ -18,17 +17,6 @@ const HEDGEHOG = svg(
    <path d="M66 78c-4-18 2-34 16-34 12 0 17 12 27 17 3 2 2 7-2 8-9 3-12 9-24 9z" fill="#f1cfa4"/>
    <circle cx="74" cy="47" r="7" fill="#e0b080"/><circle cx="108" cy="63" r="4" fill="#272042"/>
    ${EYE(89, 56)}<path d="M92 70c4 1 7 0 9-3" stroke="#8a5a3a" stroke-width="3" fill="none" stroke-linecap="round"/>`,
-);
-const ELEPHANT = svg(
-  '0 0 124 116',
-  `<path d="M12 56C3 58 2 70 6 78" stroke="#7288b8" stroke-width="5" fill="none" stroke-linecap="round"/>
-   <g fill="#7f95c4"><rect x="16" y="74" width="21" height="40" rx="9"/><rect x="55" y="74" width="21" height="40" rx="9"/></g>
-   <path d="M10 66c0-22 17-34 38-34 24 0 38 14 38 36S72 98 48 98 10 88 10 66z" fill="#9db1dc"/>
-   <path d="M100 52c13 4 15 18 13 32-1 8-10 8-11 1 0-12-3-18-14-20z" fill="#9db1dc"/><path d="M104 84c0 8 9 10 18 4" stroke="#9db1dc" stroke-width="10" fill="none" stroke-linecap="round"/>
-   <circle cx="82" cy="42" r="28" fill="#9db1dc"/>
-   <path d="M66 14C46 8 36 22 38 40c2 17 16 25 28 18 10-6 14-36 0-44z" fill="#7f95c4"/><path d="M62 23c-11-4-17 5-16 17 1 10 9 15 16 11 6-5 8-24 0-28z" fill="#f2b9c9"/>
-   ${EYE(92, 38, 4)}<path d="M90 60c4 4 9 4 12 1" stroke="#5a6f9f" stroke-width="3" fill="none" stroke-linecap="round"/>
-   <g fill="#eef2fb"><path d="M19 110h15M58 110h15" stroke="#eef2fb" stroke-width="5" stroke-linecap="round"/></g>`,
 );
 const MOUSE = svg(
   '0 0 92 72',

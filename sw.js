@@ -15,7 +15,7 @@
 //   переход по странице (открытие сайта, ярлык на телефоне) — index.html из кэша.
 // FILES — ровно перечень сборки без sw.js (FILES в tools/dist.mjs): npm run dist сверяет и откажет, если нет.
 
-const BUILD = '283406f57e0e';
+const BUILD = '5b8e4e06de4b';
 const PREFIX = 'archibara-class-';
 const CACHE = PREFIX + BUILD;
 const BASE = new URL('./', self.location).href;
@@ -25,7 +25,7 @@ const FILES = [
   'content/course.js', 'content/grade2.js', 'content/grade2/counting.js', 'content/grade2/equalize.js', 'content/grade2/cells.js', 'content/grade2/cells-draw.js', 'content/grade2/cells-lessons.js',
   'content/grade2/tricks.js', 'content/grade2/tricks-draw.js', 'content/grade2/tricks-lessons.js', 'content/grade2/arrange.js', 'content/grade2/arrange-draw.js', 'content/grade2/arrange-lessons.js', 'content/grade2/space.js', 'content/grade2/space-draw.js', 'content/grade2/space-lessons.js', 'content/grade2/measures.js', 'content/grade2/measures-draw.js', 'content/grade2/measures-lessons.js', 'content/grade2/knights.js',
   'content/grade2/parity.js', 'content/grade2/pigeonhole.js', 'content/index.js', 'content/lib.js',
-  'content/paper.js', 'content/rewards.js', 'content/scenes.js', 'content/scenes/counting.js', 'content/scenes/draw.js', 'content/scenes/knights.js', 'content/scenes/measures.js', 'content/scenes/motion.js', 'content/scenes/numbers.js', 'content/scenes/patterns.js', 'content/scenes/pigeonhole.js', 'content/scenes/sets.js', 'content/topics/counting.js', 'content/topics/knights.js', 'content/topics/motion.js',
+  'content/paper.js', 'content/rewards.js', 'content/scenes.js', 'content/scenes/arrange.js', 'content/scenes/cells.js', 'content/scenes/counting.js', 'content/scenes/draw.js', 'content/scenes/equalize.js', 'content/scenes/knights.js', 'content/scenes/measures.js', 'content/scenes/motion.js', 'content/scenes/numbers.js', 'content/scenes/parity.js', 'content/scenes/patterns.js', 'content/scenes/pigeonhole.js', 'content/scenes/sets.js', 'content/scenes/space.js', 'content/scenes/tricks.js', 'content/topics/counting.js', 'content/topics/knights.js', 'content/topics/motion.js',
   'content/topics/numbers.js', 'content/topics/parity.js', 'content/topics/patterns.js',
   'content/topics/pigeonhole.js', 'content/topics/sets.js', 'content/trials.js', 'css/style.css', 'icon.svg',
   'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png', 'img/icon-maskable-512.png',
