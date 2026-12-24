@@ -90,6 +90,7 @@ export class Session {
     this.firstTryOk = 0;
     this.solved = 0; // задач, решённых с любой попытки (у задачи «по шагам» — все шаги)
     this.clean = 0; // из них — без подсказок
+    this.hints = 0; // сколько подсказок открыто
     this.combo = 0;
     this.maxCombo = 0;
     this.startedAt = Date.now();
@@ -131,6 +132,7 @@ export class Session {
     const it = this.item;
     const hints = this.view?.hints ?? [];
     if (!it || it.hintIdx >= hints.length) return null;
+    this.hints++;
     it.hinted = true; // hintIdx обнуляется на каждом шаге, а «без подсказок» — про всю задачу
     return hints[it.hintIdx++];
   }
@@ -243,6 +245,16 @@ export class Session {
     return this.state;
   }
 
+  /** Закончить «работу над ошибками» раньше: решённое остаётся. true — есть что подытожить, иначе занятие просто закрывают. */
+  leave() {
+    if (this.kind !== 'review') return false;
+    if (this.next() !== 'active') return true; // отвечено на последний вопрос: занятие пройдено до конца
+    if (!this.solved && !this.xp) return false;
+    this.state = 'left';
+    this.total = this.firstTryOk + this.mistakes; // точность — по задачам, до которых дошли
+    return true;
+  }
+
   summary() {
     const passed = this.state === 'finished';
     const stars = !passed ? 0 : this.mistakes === 0 ? 3 : this.mistakes <= 2 ? 2 : 1;
@@ -255,12 +267,14 @@ export class Session {
       lessonId: this.lessonId,
       title: this.title,
       passed,
+      left: this.state === 'left',
       stars,
       xp: this.xp + bonus,
       bonus,
       mistakes: this.mistakes,
       solved: this.solved,
       clean: this.clean,
+      hints: this.hints,
       total: this.total,
       accuracy: this.total ? Math.round((100 * this.firstTryOk) / this.total) : 0,
       maxCombo: this.maxCombo,

@@ -15,7 +15,7 @@
 //   переход по странице (открытие сайта, ярлык на телефоне) — index.html из кэша.
 // FILES — ровно перечень сборки без sw.js (FILES в tools/dist.mjs): npm run dist сверяет и откажет, если нет.
 
-const BUILD = 'c12eb4ec2b56';
+const BUILD = '4ccddbab3b1c';
 const PREFIX = 'archibara-class-';
 const CACHE = PREFIX + BUILD;
 const BASE = new URL('./', self.location).href;

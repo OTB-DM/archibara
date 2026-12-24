@@ -1,7 +1,8 @@
 // Поручения дня: какие дела бывают, какие три просить сегодня и что в них засчитать. Без DOM и без хранилища.
 //
 // Набор один на день, хранится в state.quests: { date, ids, n } — дата, три поручения и сколько в каждом сделано.
-// Составляет его js/flow.js: там видно и карту уроков, и очередь ошибок. Считает finishLesson в js/store.js.
+// Составляет его js/flow.js: там видно и карту уроков, и очередь ошибок. Считает js/store.js: finishLesson — в итоге занятия,
+// countFixed — исправленную ошибку сразу, поэтому «Работу над ошибками» можно закрыть в любой момент.
 // За три поручения — сундучок: отметка days[дата].chest, 'ready' — можно открыть, 'open' — открыт.
 // Поручение можно выполнить сегодня же — это условие, а не пожелание: его проверяет npm run check. О вчерашнем не говорим.
 
@@ -10,18 +11,24 @@ import { mulberry32, shuffle } from './util.js';
 const CLEAN = 5; // задач без подсказок
 const COMBO = 5; // верных ответов подряд
 
-/** need — сколько раз сделать (по умолчанию один); gain — сколько из этого в занятии: итог Session.summary() и
- *  first — урок или испытание пройдены впервые. ahead — есть не в любой день: новое на карте или старые ошибки.
- *  tasks — сколько задач должно быть в уроке: в версии для класса есть уроки из трёх и четырёх. */
+/** need — сколько раз сделать (по умолчанию один); gain — сколько из этого в занятии: итог Session.summary(),
+ *  first — урок или испытание пройдены впервые, practice — здесь уже были три звезды, goal — дневная цель набрана; { fixed: 1 } — исправлена одна ошибка.
+ *  ahead — есть не в любой день: новое на карте, старые ошибки или очки за новое.
+ *  tasks — сколько задач должно быть в уроке: в версии для класса есть уроки из трёх и четырёх.
+ *  retired — больше не выдаётся, но в уже начатом наборе засчитывается. */
 export const QUESTS = {
-  lesson: { icon: '🗺️', text: 'Пройди новый урок', ahead: true, gain: s => s.kind === 'lesson' && s.first },
+  // повтор пройденного на три звезды не в счёт (practice); пройденное испытание — тоже шаг по карте
+  lessons: { icon: '🗺️', text: 'Пройди 2 урока', need: 2, ahead: true, gain: s => s.passed && !s.practice && (s.kind === 'lesson' || s.kind === 'boss') },
   // проваленное испытание — тоже попытка, если решена хоть одна задача
   boss: { icon: '💧', text: 'Попробуй пройти испытание', ahead: true, gain: s => s.kind === 'boss' && (s.passed || s.solved > 0) },
-  review: { icon: '🔁', text: 'Исправь старую ошибку', ahead: true, gain: s => s.kind === 'review' && s.solved > 0 },
+  fix: { icon: '🔁', text: 'Исправь 2 ошибки', need: 2, ahead: true, gain: s => s.fixed },
+  goal: { icon: '🎯', text: 'Выполни дневную цель', ahead: true, gain: s => s.goal }, // когда старых ошибок меньше двух
   clean: { icon: '💡', text: `Реши ${CLEAN} задач без подсказок`, need: CLEAN, tasks: CLEAN, gain: s => s.clean },
   hard: { icon: '⛰️', text: 'Реши задачу потруднее', gain: s => !!s.hardest },
   combo: { icon: '🔥', text: `Ответь верно ${COMBO} раз подряд`, tasks: COMBO, gain: s => s.maxCombo >= COMBO },
   stars: { icon: '⭐', text: 'Пройди урок на три звезды', gain: s => s.kind === 'lesson' && s.stars === 3 },
+  lesson: { icon: '🗺️', text: 'Пройди новый урок', retired: true, gain: s => s.kind === 'lesson' && s.first },
+  review: { icon: '🔁', text: 'Исправь старую ошибку', retired: true, gain: s => s.fixed },
 };
 export const SIZE = 3;
 export const needOf = id => QUESTS[id].need ?? 1;
@@ -43,7 +50,7 @@ export const QUEST_TEXTS = {
  */
 export function pickQuests(date, can, prev = []) {
   const order = shuffle(can, mulberry32(Number(date.replaceAll('-', ''))));
-  // одно дело — новое на карте или старые ошибки, когда они есть: на одних повторах курс бы стоял
+  // одно дело — вперёд по карте, старые ошибки или дневная цель, когда они есть: на одних повторах курс бы стоял
   const lead = order.find(id => QUESTS[id].ahead);
   if (lead) order.unshift(...order.splice(order.indexOf(lead), 1));
   const ids = order.slice(0, SIZE);

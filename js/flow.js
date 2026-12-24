@@ -2,10 +2,10 @@
 
 import { tracks, trackById, pickTasks, resolve } from '../content/index.js';
 import { sceneOf, cardsKey } from '../content/scenes.js';
-import { state, dueReview, isDone, save, setQuests, settleReview, questsNow } from './store.js';
+import { state, dueReview, isDone, save, setQuests, settleQuest, todayXp, questsNow } from './store.js';
 import { Session } from './session.js';
 import { go } from './nav.js';
-import { QUESTS, pickQuests } from './quests.js';
+import { QUESTS, needOf, pickQuests } from './quests.js';
 import { todayStr } from './util.js';
 
 export const BOSS_HEARTS = 3;
@@ -80,9 +80,22 @@ export function nextLesson() {
   return lessons.find(l => l.id === id);
 }
 
-/** Урок, в котором поручение можно выполнить сегодня; undefined — такого нет. Для «Исправь ошибку» урок не нужен. */
+/** Урок или испытание, за которые ещё дают очки в дневную цель: повтор пройденного на три звезды её не двигает. */
+const goalLesson = () => nextLesson() ?? currentTrack().lessons.find(l => state.lessons[l.id].stars < 3);
+
+/** Уроки, которые сегодня двигают «Пройди 2 урока»: новые до ближайшего испытания, за ними — пройденные без трёх звёзд. */
+function freshLessons() {
+  const { order, lessons } = currentTrack();
+  const ahead = order.filter(id => !isDone(id)).map(id => lessons.find(l => l.id === id));
+  const boss = ahead.findIndex(l => l.boss);
+  return [...(boss < 0 ? ahead : ahead.slice(0, boss)), ...lessons.filter(l => !l.boss && isDone(l.id) && state.lessons[l.id].stars < 3)];
+}
+
+/** Урок, с которого поручение можно начать сегодня; undefined — такого нет. Для «Исправь ошибки» урок не нужен. */
 export function questLesson(id) {
   const next = nextLesson();
+  if (id === 'lessons') return freshLessons()[0];
+  if (id === 'goal') return goalLesson();
   if (id === 'lesson') return next?.boss ? undefined : next;
   if (id === 'boss') return next?.boss ? next : undefined;
   // в уроке с задачами первого уровня трудной может и не попасться, а в коротком не ответить верно пять раз подряд
@@ -95,7 +108,14 @@ export function questLesson(id) {
   return weak ?? passed[Number(todayStr().replaceAll('-', '')) % passed.length];
 }
 
-const possible = id => (id === 'review' ? dueCount() > 0 : !!questLesson(id));
+/** Можно ли дать поручение сегодня. Дневная цель — замена ошибкам, когда их не набирается на поручение. */
+export function possible(id) {
+  const enough = dueCount() >= needOf('fix');
+  if (id === 'fix') return enough;
+  if (id === 'goal') return !enough && !!goalLesson();
+  if (id === 'lessons') return freshLessons().length >= needOf('lessons'); // испытание может и не выйти: на него не рассчитываем
+  return !QUESTS[id].retired && !!questLesson(id);
+}
 
 /** Составить набор на сегодня, если его ещё нет. Нужен и до итога занятия: начатое до полуночи считается новому дню. */
 export function ensureQuests() {
@@ -105,6 +125,8 @@ export function ensureQuests() {
 /** Поручения для главной. */
 export function questsToday() {
   ensureQuests();
-  if (!dueCount()) settleReview();
+  // выполнять больше не на чем — поручение сделано: старых ошибок не осталось, новое на карте кончилось раньше дневной цели
+  if (!dueCount()) ['fix', 'review'].forEach(settleQuest);
+  if (todayXp() >= state.dailyGoal || !goalLesson()) settleQuest('goal');
   return questsNow();
 }

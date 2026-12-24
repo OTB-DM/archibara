@@ -640,6 +640,7 @@ button.quest:hover {
   background: var(--bad-d);
 }
 .sheet-quest,
+.sheet-drops,
 .sheet-part {
   margin-top: 10px;
   padding: 10px 14px;

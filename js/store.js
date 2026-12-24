@@ -157,17 +157,36 @@ export function setQuests(ids) {
 
 /** Засчитать сделанное сегодняшним поручениям. Вместе с третьим появляется сундучок — один за дату. */
 function moveQuests(sum) {
-  const today = todayStr();
-  const quests = state.quests.date === today ? advance(state.quests, sum) : [];
-  const chest = quests.length > 0 && allDone(state.quests) && !state.days[today]?.chest;
-  if (chest) (state.days[today] ??= { xp: 0, lessons: 0 }).chest = 'ready';
-  return { quests, chest };
+  const quests = state.quests.date === todayStr() ? advance(state.quests, sum) : [];
+  return { quests, chest: quests.length > 0 && readyIfDone() };
 }
 
-/** Старых ошибок на сегодня не осталось, а поручение исправить их не отмечено: занятие закрыли сразу после последнего
- *  ответа. Ошибка исправлена, а выполнить поручение ещё раз было бы не на чем. */
-export function settleReview() {
-  if (moveQuests({ kind: 'review', solved: 1 }).quests.length) save();
+/** Все поручения сделаны — сундучок готов. true — появился только что. */
+function readyIfDone() {
+  const today = todayStr();
+  if (!allDone(state.quests) || state.days[today]?.chest) return false;
+  (state.days[today] ??= { xp: 0, lessons: 0 }).chest = 'ready';
+  return true;
+}
+
+/** Ошибка из очереди исправлена (с любой попытки): поручение двигается сразу, а не в итоге занятия. Решённая не с первой
+ *  попытки остаётся в очереди, поэтому ключи засчитанных за день хранятся: одна задача — один раз. */
+export function countFixed(key) {
+  const { quests } = state;
+  const fixed = Array.isArray(quests.fixed) ? quests.fixed : [];
+  if (fixed.includes(key)) return { quests: [], chest: false };
+  quests.fixed = [...fixed, key];
+  const moved = moveQuests({ fixed: 1 });
+  save();
+  return moved;
+}
+
+/** Отметить поручение сделанным, когда выполнять его больше не на чем (решает js/flow.js). */
+export function settleQuest(id) {
+  if (!state.quests.ids.includes(id) || questDone(state.quests, id)) return;
+  state.quests.n[id] = needOf(id);
+  readyIfDone();
+  save();
 }
 
 /** Самый ранний сундучок, который можно открыть: вчерашний не пропадает. */
@@ -289,6 +308,8 @@ export function recordAnswer({ key, topic, ok, review = false }) {
 // Монеты — только за новое: каждая награда за урок и испытание приходит один раз, иначе их собирают повторами.
 // chest — в сундучке за три поручения, когда деталей мастерской в нём больше нет.
 export const COINS = { lesson: 5, threeStars: 3, boss: 20, bossStars: 10, review: 3, mastered: 1, dailyGoal: 10, achievement: 10, chest: 5 };
+/** Каждая подсказка в испытании уменьшает награду bossStars на столько монет, но не ниже нуля. */
+export const HINT_COST = 2;
 
 // Подсказка цен для родителя (экран «Награды и цены»): строка на каждый ключ COINS — новый ключ без строки
 // не проходит npm run check. Число берётся только из c, в подписях цифр нет: подсказка не разойдётся
@@ -297,7 +318,7 @@ export const COIN_HINT = {
   lesson: c => ({ label: 'Урок', coins: c.lesson, note: 'за первое прохождение; повторы — без монет' }),
   threeStars: c => ({ label: 'Три звезды', coins: c.threeStars, note: 'ещё — когда урок впервые пройден без ошибок' }),
   boss: c => ({ label: 'Испытание раздела', coins: c.boss, note: 'за первое прохождение' }),
-  bossStars: c => ({ label: 'Испытание без ошибок', coins: c.bossStars, note: 'ещё — когда так вышло впервые' }),
+  bossStars: c => ({ label: 'Испытание: все капли целы', coins: c.bossStars, note: 'ещё — когда так вышло впервые; каждая подсказка уменьшает эту награду' }),
   review: c => ({ label: 'Работа над ошибками', coins: c.review, note: 'раз в день, если решена хоть одна задача' }),
   mastered: c => ({ label: 'Задача усвоена', coins: c.mastered, note: 'решена в повторениях трижды и ушла из них' }),
   dailyGoal: c => ({ label: 'Дневная цель', coins: c.dailyGoal, note: 'раз в день, когда набраны очки цели' }),
@@ -317,6 +338,7 @@ export function finishLesson(sum) {
   const streakBefore = currentStreak();
   const partsBefore = partsGot();
   let coins = 0;
+  let dropsBonus = null; // монеты за все целые капли; null — награды не было
   const before = sum.kind === 'lesson' || sum.kind === 'boss' ? state.lessons[sum.lessonId] : undefined;
   const practice = before?.stars === 3;
 
@@ -324,7 +346,7 @@ export function finishLesson(sum) {
   const day = (state.days[today] ??= { xp: 0, lessons: 0 });
   if (!practice) day.xp += sum.xp;
 
-  // Серия считается за любое доведённое до конца занятие, даже за проваленное испытание:
+  // Серия считается за любое занятие с итогом, даже за проваленное испытание и досрочный выход из «работы над ошибками»:
   // важно, что ребёнок сегодня занимался.
   if (state.streak.last !== today) {
     state.streak.count = state.streak.last === addDays(today, -1) ? state.streak.count + 1 : 1;
@@ -332,21 +354,25 @@ export function finishLesson(sum) {
     state.streak.best = Math.max(state.streak.best, state.streak.count);
   }
 
+  // «Работу над ошибками» можно закончить раньше (sum.left): награда та же — за решённое
+  if (sum.kind === 'review' && (sum.passed || sum.left) && sum.solved && !day.review) {
+    coins += COINS.review;
+    day.review = true;
+  }
   if (sum.passed) {
     day.lessons++;
-    if (sum.kind === 'review') {
-      if (sum.solved && !day.review) {
-        coins += COINS.review;
-        day.review = true;
-      }
-    } else {
+    if (sum.kind !== 'review') {
       const rec = (state.lessons[sum.lessonId] ??= { stars: 0, runs: 0 });
       rec.runs++;
       rec.stars = Math.max(rec.stars, sum.stars);
       const boss = sum.kind === 'boss';
       if (rec.runs === 1) coins += boss ? COINS.boss : COINS.lesson;
       if (rec.runs === 1 && boss && !allParts()) rec.part = true;
-      if (sum.stars === 3 && !practice) coins += boss ? COINS.bossStars : COINS.threeStars;
+      if (sum.stars === 3 && !practice) {
+        // три звезды в испытании — ни одной ошибки, то есть все капли целы
+        if (boss) dropsBonus = Math.max(0, COINS.bossStars - HINT_COST * (sum.hints ?? 0));
+        coins += boss ? dropsBonus : COINS.threeStars;
+      }
       if (sum.mistakes === 0) state.stats.perfect++;
       if (sum.kind === 'boss') state.stats.bosses++;
     }
@@ -359,12 +385,12 @@ export function finishLesson(sum) {
   coins += newAchievements.length * COINS.achievement;
   state.coins += coins;
   // Повтор на три звезды и проваленное испытание поручения двигают: задачи в них решены. Письменные задачи — нет.
-  const moved = sum.kind === 'paper' ? { quests: [], chest: false } : moveQuests({ ...sum, first: sum.passed && !before });
+  const moved = sum.kind === 'paper' ? { quests: [], chest: false } : moveQuests({ ...sum, first: sum.passed && !before, practice, goal: todayXp() >= state.dailyGoal });
   save();
 
   const streak = currentStreak();
   const part = partsGot() > partsBefore ? PARTS[partsBefore] : null; // за испытание, пройденное впервые
-  return { coins, part, ...moved, practice, goalReached, newAchievements, streak, streakGrew: streak > streakBefore };
+  return { coins, dropsBonus, part, ...moved, practice, goalReached, newAchievements, streak, streakGrew: streak > streakBefore };
 }
 
 // ---------- письменные задачи ----------

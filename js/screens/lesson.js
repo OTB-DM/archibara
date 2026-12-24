@@ -1,7 +1,7 @@
 // Экран урока: вопрос, ответ, мгновенная обратная связь.
 
 import { parseNumber, parseNumbers } from '../session.js';
-import { recordAnswer, finishLesson } from '../store.js';
+import { recordAnswer, countFixed, finishLesson } from '../store.js';
 import { ensureQuests } from '../flow.js';
 import { go } from '../nav.js';
 import { confirmSheet, sheetOpen, drops, mascotMood, preloadMoods, focusAnswer, typingAnswer, MASCOT_JOY } from '../ui.js';
@@ -21,6 +21,8 @@ const anyOf = arr => arr[Math.floor(Math.random() * arr.length)];
 export function lessonScreen(root, { session }) {
   let ui = freshUi();
   let extraCoins = 0; // монеты за задачи, которые ушли из «работы над ошибками»: они уже начислены
+
+  const moved = { quests: [], chest: false }; // что исправленные ошибки уже сделали в поручениях
 
   const cheers = []; // какие большие похвалы в этом занятии уже были
   let cheer = null; // большая похвала на экране
@@ -51,7 +53,7 @@ export function lessonScreen(root, { session }) {
     }
     return `
       <header class="lesson-top">
-        <button class="icon-btn" data-act="quit" data-back aria-label="Выйти из урока">✕</button>
+        <button class="icon-btn" data-act="quit" data-back aria-label="${session.kind === 'review' ? 'Закончить' : 'Выйти из урока'}">✕</button>
         <div class="bar"><div class="bar-fill" style="width:${Math.round(session.progress * 100)}%"></div></div>
         ${side}
       </header>`;
@@ -185,6 +187,12 @@ export function lessonScreen(root, { session }) {
       gone = coins > 0; // монету даёт только задача, ушедшая из очереди насовсем
       if (coins) mastered = `Задача усвоена! +${coins} ${plural(coins, 'монета', 'монеты', 'монет')}`;
     }
+    if (session.kind === 'review' && r.feat) {
+      ensureQuests();
+      const now = countFixed(session.item.key);
+      moved.quests.push(...now.quests);
+      moved.chest ||= now.chest;
+    }
     const praise = pickPraise({ kind: session.kind, feat: r.feat, gone, given: cheers });
     // на большой похвале это отметка: всплывашка легла бы на рисунок
     if (mastered && !praise?.slot) toast(mastered);
@@ -242,16 +250,25 @@ export function lessonScreen(root, { session }) {
 
   function next() {
     if (!ui.fb || performance.now() < lockedTill) return;
-    if (session.next() !== 'active') {
-      const summary = session.summary();
-      ensureQuests();
-      const reward = finishLesson(summary);
-      go('result', { summary, reward: { ...reward, coins: reward.coins + extraCoins } });
-      return;
-    }
+    if (session.next() !== 'active') return finish();
     ui = freshUi();
     render();
     window.scrollTo(0, 0);
+  }
+
+  function finish() {
+    const summary = session.summary();
+    ensureQuests();
+    const reward = finishLesson(summary);
+    go('result', {
+      summary,
+      reward: {
+        ...reward,
+        coins: reward.coins + extraCoins,
+        quests: [...new Set([...moved.quests, ...reward.quests])],
+        chest: moved.chest || reward.chest,
+      },
+    });
   }
 
   function hint() {
@@ -263,6 +280,8 @@ export function lessonScreen(root, { session }) {
   }
 
   function quit() {
+    // Ответы «работы над ошибками» уже записаны, терять нечего — и спрашивать не о чем.
+    if (session.kind === 'review') return session.leave() ? finish() : go('home');
     confirmSheet({
       title: 'Выйти из урока?',
       text: 'Очки за этот урок не сохранятся.',

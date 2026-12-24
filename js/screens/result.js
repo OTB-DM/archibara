@@ -11,21 +11,28 @@ import { questsMoved, chestButton, showChest } from './quests.js';
 import { questsNow } from '../store.js';
 
 export function resultScreen(root, { summary: s, reward: r }) {
-  const failed = !s.passed;
+  const failed = !s.passed && !s.left;
+  const due = dueCount();
   const title = failed
     ? 'Вода расплескалась'
     : s.kind === 'boss'
       ? 'Испытание пройдено!'
       : s.kind === 'review'
         ? s.solved
-          ? 'Ошибки разобраны!'
-          : 'Пока не вышло'
+          ? s.left
+            ? 'Хорошая работа!'
+            : 'Ошибки разобраны!'
+          : s.left
+            ? 'Хорошее начало!'
+            : 'Пока не вышло'
         : s.stars === 3
           ? 'Идеально!'
           : 'Урок пройден!';
   const unit = failed && currentTrack().units.find(u => u.id === lessonById(s.lessonId)?.unit);
   const subtitle = failed
     ? `Испытания и должны быть трудными. Повтори уроки раздела, ${unit && hasScenes(unit) ? 'посмотри карточки' : 'загляни в теорию'} — и попробуй ещё раз!`
+    : s.left
+      ? `${s.solved ? 'Всё сделанное сохранено.' : 'Очки сохранены.'} ${due ? `${due} ${plural(due, 'задача ждёт', 'задачи ждут', 'задач ждут')} — вернись к ним, когда захочешь.` : 'Больше ничего не ждёт!'}`
     : s.mistakes === 0
       ? 'Ни одной ошибки — вот это уровень!'
       : `Ошибок: ${s.mistakes}. Они попали в «работу над ошибками» — там их можно закрепить.`;
@@ -33,13 +40,15 @@ export function resultScreen(root, { summary: s, reward: r }) {
 
   const perks = [];
   if (r.coins) perks.push(`<div class="perk">${COIN} <b>+${r.coins}</b> ${plural(r.coins, 'монета', 'монеты', 'монет')}</div>`);
+  if (r.dropsBonus) perks.push(`<div class="perk">💧 Все капли целы: из них <b>${r.dropsBonus}</b> — бонус${s.hints ? ` (подсказок: ${s.hints})` : ''}</div>`);
+  else if (r.dropsBonus === 0) perks.push('<div class="perk">💧 Все капли целы! Бонус ушёл на подсказки</div>');
   if (r.streakGrew) perks.push(`<div class="perk">🔥 Серия: <b>${r.streak}</b> ${plural(r.streak, 'день', 'дня', 'дней')} подряд</div>`);
   if (r.goalReached) perks.push('<div class="perk">🎯 Дневная цель выполнена!</div>');
   if (r.practice) perks.push(`<div class="perk">🔁 ${s.kind === 'boss' ? 'Испытание уже было пройдено без ошибок' : 'Здесь уже были три звезды'}: монеты и дневная цель — за новое</div>`);
   for (const a of r.newAchievements)
     perks.push(`<div class="perk ach">${a.icon} Достижение: <b>${a.title}</b></div>`);
 
-  const more = !failed && s.kind !== 'review' && s.mistakes > 0 && dueCount() > 0;
+  const more = !failed && s.kind !== 'review' && s.mistakes > 0 && due > 0;
 
   root.innerHTML = `
     <main class="result ${failed ? 'failed' : ''}">
@@ -50,7 +59,7 @@ export function resultScreen(root, { summary: s, reward: r }) {
       ${s.hardest ? `<div class="hardest"><small>Самая трудная из решённых</small><b>${plainStart(s.hardest)}</b></div>` : ''}
       <div class="tiles">
         <div class="tile xp"><span>Очки</span><b>+${s.xp} XP</b></div>
-        <div class="tile acc"><span>Точность</span><b>${s.accuracy}%</b></div>
+        <div class="tile acc"><span>Точность</span><b>${s.left && !s.total ? '—' : `${s.accuracy}%`}</b></div>
         <div class="tile time"><span>Время</span><b>${time}</b></div>
       </div>
       <div class="perks">${perks.join('')}</div>

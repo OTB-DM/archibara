@@ -1,6 +1,6 @@
 // Главный экран: дорожка уроков к кадке Архимеда — испытанию в конце раздела.
 
-import { state, save, currentStreak, practicedToday, todayXp, isUnlocked, allParts, COINS } from '../store.js';
+import { state, save, currentStreak, practicedToday, todayXp, isUnlocked, allParts, COINS, HINT_COST } from '../store.js';
 import { startLesson, beginLesson, needsScene, startReview, dueCount, currentTrack, nextLesson, questsToday, questLesson, BOSS_HEARTS } from '../flow.js';
 import { sceneOf, hasScenes } from '../../content/scenes.js';
 import { go } from '../nav.js';
@@ -122,7 +122,8 @@ export function homeScreen(root, { at, still } = {}) {
       });
     if (e.target.closest('[data-to-quests]')) return toQuests();
     const quest = e.target.closest('[data-quest]')?.dataset.quest;
-    if (quest && quest !== 'review') {
+    const fixing = quest === 'fix' || quest === 'review';
+    if (quest && !fixing) {
       const lesson = questLesson(quest) ?? nextLesson();
       return lesson && openLesson(track, lesson, QUESTS[quest].text);
     }
@@ -176,7 +177,8 @@ function helloHtml() {
 /** Что даст повтор пройденного. У испытания звёзд на экране нет, поэтому о них здесь не говорим. */
 function againText(l, rec) {
   if (rec.stars === 3) return `${l.boss ? 'Уже пройдено без ошибок' : 'Здесь уже три звезды'}: повтор — для тренировки, монеты и дневная цель — за новое.`;
-  const n = l.boss ? COINS.bossStars : COINS.threeStars;
+  if (l.boss) return ''; // о каплях сказано отдельно, и до первой победы тоже
+  const n = COINS.threeStars;
   return `Пройдёшь без ошибок — ещё ${n} ${plural(n, 'монета', 'монеты', 'монет')}.`;
 }
 
@@ -207,7 +209,8 @@ function openLesson(track, l, quest) {
     ${quest ? `<p class="sheet-quest">Поручение: <b>${quest}</b></p>` : ''}
     ${l.boss && !rec && !allParts() ? '<p class="sheet-part">🛠️ За первую победу — деталь для мастерской</p>' : ''}
     ${rec && !l.boss ? `<div class="sheet-stars">${stars(rec.stars)}</div>` : ''}
-    ${rec ? `<p class="muted small">${againText(l, rec)}</p>` : ''}
+    ${l.boss && rec?.stars !== 3 ? `<p class="sheet-drops">💧 Сохранишь все капли — ещё ${COINS.bossStars} ${plural(COINS.bossStars, 'монета', 'монеты', 'монет')}. Каждая подсказка — минус ${HINT_COST}</p>` : ''}
+    ${rec && againText(l, rec) ? `<p class="muted small">${againText(l, rec)}</p>` : ''}
     <div class="sheet-actions">
       ${extra}
       <button class="btn" data-start style="--btn:${u.color}; --btn-d:${shade(u.color)}">${rec ? 'Пройти ещё раз' : 'Начать'}</button>
