@@ -53,5 +53,37 @@ export function plainStart(html, n = 90) {
   return text.slice(0, text.lastIndexOf(' ', n - 1)).replace(/[\s.,:;–—-]+$/, '') + '…';
 }
 
+/** Отделить вопрос от условия, чтобы показать его своей строкой: [до, вопрос, после], вместе — ровно html.
+ *  Вопрос — от последнего «?» видимого текста влево до конца прошлого предложения, рисунка, <br> или блока; вопросы подряд
+ *  остаются вместе, а то, что после них («Запиши через пробел…»), в вопрос не входит. Внутри скобок и кавычек текст не режется.
+ *  null — вопроса нет или тег начат внутри него, а закрыт снаружи: такое условие показывают целиком. */
+export function splitAsk(html) {
+  // Копия той же длины, по которой ищутся границы: рисунки и блоки — \n, прочие теги — \0, текст в скобках и кавычках — x.
+  let deep = 0;
+  let last = '';
+  const text = html.replace(/<(svg|style|table)\b[\s\S]*?<\/\1>|<[^>]*>|[\s\S]/g, (s, block) => {
+    if (block || /^<\/?(?:br|div|p|ul|ol|li)\b/.test(s)) {
+      deep = 0;
+      return '\n'.repeat(s.length);
+    }
+    if (s.length > 1) return '\0'.repeat(s.length);
+    const inside = deep > 0;
+    if ('(«'.includes(s)) deep++;
+    if (')»'.includes(s)) deep = Math.max(0, deep - 1);
+    const closed = inside && !deep;
+    const stop = closed && '.!?…'.includes(last); // «…как 12321.)» — тоже конец предложения
+    last = s;
+    return stop ? '.' : inside ? 'x' : s;
+  });
+  const ask = [...text.matchAll(/[^\s,\0]\0*\?[?!]*/g)].at(-1); // «?» после пробела или запятой — место числа в ряду, а не вопрос
+  if (!ask) return null;
+  let end = ask.index + ask[0].length;
+  let from = 0;
+  for (const m of text.slice(0, end).matchAll(/\n\s*|[.!…]+\0*\s+(?=\0*[А-ЯЁA-Z\d«(—])/g)) from = m.index + m[0].length;
+  const unclosed = () => [...html.slice(from, end).matchAll(/<(\/?)\w[^>]*>/g)].reduce((n, t) => (n < 0 ? n : n + (t[1] ? -1 : 1)), 0);
+  for (let t; unclosed() > 0 && (t = /^<\/\w+>/.exec(html.slice(end))); ) end += t[0].length;
+  return unclosed() ? null : [html.slice(0, from), html.slice(from, end), html.slice(end)];
+}
+
 export const esc = s =>
   String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

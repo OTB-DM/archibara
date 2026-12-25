@@ -1,5 +1,6 @@
 import { initNav, go, screenNow, refresh } from './nav.js';
 import { state, watchOtherTabs } from './store.js';
+import { dueCount } from './flow.js';
 import { FEATURES } from './edition.js';
 import { watchUpdates } from './offline.js';
 import { sheetOpen, onSheetsClosed } from './ui.js';
@@ -60,11 +61,12 @@ watchOtherTabs(() => {
   stale = true;
   redraw();
 });
-// Приложение на телефоне не закрывают: наутро на экране были бы вчерашние поручения и цель дня.
-let day = todayStr();
+// Приложение на телефоне не закрывают: наутро на экране были бы вчерашние поручения и цель дня. А ошибки приходят на повторение среди дня.
+const moment = () => `${todayStr()} ${dueCount()}`;
+let seen = moment();
 document.addEventListener('visibilitychange', () => {
-  if (day !== todayStr()) stale = true;
-  day = todayStr();
+  if (seen !== moment()) stale = true;
+  seen = moment();
   redraw();
 });
 onSheetsClosed(redraw);

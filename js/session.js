@@ -1,11 +1,11 @@
-// Движок одного занятия (урок / испытание / работа над ошибками).
+// Движок одного занятия (урок / испытание / работа над ошибками / разминка).
 // Ничего не знает про DOM и про хранилище: получает список задач, принимает ответы,
 // отдаёт результат. Поэтому его можно целиком проверять в node (tools/check.mjs).
 
 export const XP = {
   first: 10, // верно с первой попытки
   hinted: 6, // верно, но с подсказкой
-  second: 5, // верно со второй попытки (подсказка после ошибки очков уже не отнимает)
+  second: 5, // верно со второй попытки (подсказка после ошибки открывается сама и очков не отнимает); в выборе варианта — 0, без надбавки
   third: 3, // верно с третьей попытки
   step: 3, // верный шаг в задаче «по шагам»
   stepHinted: 2,
@@ -40,8 +40,8 @@ export function parseNumbers(raw, clock = false) {
 
 const sorted = list => [...list].sort((a, b) => a - b);
 
-/** Сколько попыток даётся на вопрос. У выбора — меньше, чем вариантов: иначе последняя попытка сама выдаёт ответ. */
-export const triesFor = q => (q.type === 'choice' ? Math.max(1, Math.min(3, q.options.length - 1)) : 3);
+/** Сколько попыток даётся на вопрос. У выбора — не больше двух и меньше, чем вариантов: иначе ответ находится перебором. */
+export const triesFor = q => (q.type === 'choice' ? Math.max(1, Math.min(2, q.options.length - 1)) : 3);
 
 /** Ответ в одном виде, чтобы узнать повтор: «7» и « 07 » — один и тот же. */
 function plain(q, value) {
@@ -72,7 +72,7 @@ export function isCorrect(q, value) {
 export class Session {
   /**
    * @param {object} o
-   * @param {'lesson'|'boss'|'review'} o.kind
+   * @param {'lesson'|'boss'|'review'|'warmup'} o.kind
    * @param {{key:string, topic:string, task:object}[]} o.items
    * @param {number|null} o.hearts  число жизней (только для испытаний), null — без жизней
    */
@@ -81,6 +81,7 @@ export class Session {
     this.lessonId = lessonId;
     this.title = title;
     this.queue = items.map(it => ({ ...it, tried: [], step: 0, hintIdx: 0, stepFail: false }));
+    this.tasks = items.map(({ key, topic }) => ({ key, topic })); // что было в занятии: нужно разминке
     this.total = this.queue.length;
     this.done = 0;
     this.hearts = hearts;
@@ -89,17 +90,17 @@ export class Session {
     this.mistakes = 0; // задач, не решённых с первого раза
     this.firstTryOk = 0;
     this.solved = 0; // задач, решённых с любой попытки (у задачи «по шагам» — все шаги)
-    this.clean = 0; // из них — без подсказок
+    this.earned = 0; // из них — не угадыванием: ни один выбор варианта не взят второй попыткой
+    this.clean = 0; // из них — ещё и без подсказок
     this.hints = 0; // сколько подсказок открыто
     this.combo = 0;
     this.maxCombo = 0;
-    this.startedAt = Date.now();
     this.state = this.total ? 'active' : 'finished';
     this.pending = null;
     // Самая трудная задача урока: в большинстве уроков 3-го уровня нет, тогда это последняя 2-го — если были и легче.
     const levels = this.queue.map(it => it.task.level ?? 1);
     this.peak = kind === 'lesson' && Math.max(...levels) === 2 && levels.includes(1) ? this.queue[levels.lastIndexOf(2)] : null;
-    this.hardest = null; // самая трудная из решённых (2-й уровень и выше, при равенстве — последняя): { level, q }
+    this.hardest = null; // самая трудная из решённых не угадыванием (2-й уровень и выше, при равенстве — последняя): { level, q }
   }
 
   get item() {
@@ -142,33 +143,53 @@ export class Session {
     return !!this.item && this.item.tried.includes(plain(this.view, value));
   }
 
+  /** Можно ли сказать «Пока не знаю»: после подсказки или ошибки на этом вопросе, а если подсказок у него нет — сразу. */
+  get canGiveUp() {
+    const it = this.item;
+    if (!it || this.pending || this.state !== 'active' || this.kind === 'boss') return false;
+    return it.hintIdx > 0 || it.tried.length > 0 || !this.view.hints?.length;
+  }
+
+  /** «Пока не знаю»: ответ и разбор раскрыты, как после последней неверной попытки. Возвращает то же, что answer(). */
+  giveUp() {
+    return this.canGiveUp ? this.settle(null, true) : null;
+  }
+
   /**
    * Принять ответ. Возвращает всё, что нужно интерфейсу для обратной связи; повтор неверного ответа — null.
    * `retry` — неверно, но попытки остались (`left`): вопрос тот же, ответ и разбор не раскрываются, next() не нужен.
+   * `hint` — подсказка, которая при этом открылась сама; null — подсказок больше нет.
    * `record` заполнен, только когда результат надо записать в статистику
    * (первая попытка задачи; для задач по шагам — после последнего шага).
    * `feat` заполнен, когда задача решена целиком и ни один ответ не раскрыт: по нему js/praise.js выбирает похвалу.
    */
   answer(value) {
     if (this.state !== 'active' || this.pending || this.wasTried(value)) return null;
+    return this.settle(value);
+  }
+
+  /** Общая часть answer() и giveUp(); снаружи не вызывается. */
+  settle(value, gaveUp = false) {
     const it = this.item;
     const q = this.view;
-    const ok = isCorrect(q, value);
+    const ok = !gaveUp && isCorrect(q, value);
     const isSteps = it.task.type === 'steps';
     const tryNo = it.tried.length; // 0 — первая попытка
     const first = tryNo === 0;
     const hinted = it.hintIdx > 0;
+    const guessed = ok && !first && q.type === 'choice'; // вторая попытка в выборе — почти угадывание
     let gained = 0;
     let record = null;
     let lostHeart = false;
 
     if (ok) {
-      this.combo++;
+      if (!guessed) this.combo++;
       this.maxCombo = Math.max(this.maxCombo, this.combo);
-      if (isSteps) gained = first ? (hinted ? XP.stepHinted : XP.step) : tryNo === 1 ? XP.stepSecond : XP.stepThird;
+      if (guessed) it.guessed = true; // и за всю задачу «по шагам» надбавки уже не будет
+      else if (isSteps) gained = first ? (hinted ? XP.stepHinted : XP.step) : tryNo === 1 ? XP.stepSecond : XP.stepThird;
       else gained = first ? (hinted ? XP.hinted : XP.first) : tryNo === 1 ? XP.second : XP.third;
     } else {
-      it.tried.push(plain(q, value));
+      if (!gaveUp) it.tried.push(plain(q, value));
       this.combo = 0;
       if (this.hearts !== null) {
         this.hearts = Math.max(0, this.hearts - 1);
@@ -177,7 +198,7 @@ export class Session {
     }
 
     // В испытании попытка одна: там ошибку считают капли.
-    const left = ok || this.hearts !== null ? 0 : triesFor(q) - it.tried.length;
+    const left = ok || gaveUp || this.hearts !== null ? 0 : triesFor(q) - it.tried.length;
     const retry = left > 0;
     const finishItem = !retry && (!isSteps || it.step === it.task.steps.length - 1);
 
@@ -202,21 +223,26 @@ export class Session {
     let feat = null;
     if (ok && finishItem && !it.unsolved) {
       const level = it.task.level ?? 1;
-      if (level === 3) gained += XP.hard;
-      if (!it.hinted) this.clean++;
-      feat = { level, peak: it === this.peak, retried: isSteps ? it.stepFail : !first, hinted: !!it.hinted, choice: it.task.type === 'choice' };
-      if (level > 1 && level >= (this.hardest?.level ?? 0)) this.hardest = { level, q: it.task.q };
+      if (!it.guessed) {
+        this.earned++;
+        if (level === 3) gained += XP.hard;
+        if (!it.hinted) this.clean++;
+        if (level > 1 && level >= (this.hardest?.level ?? 0)) this.hardest = { level, q: it.task.q };
+      }
+      feat = { level, peak: it === this.peak, retried: isSteps ? it.stepFail : !first, hinted: !!it.hinted, guessed: !!it.guessed };
     }
 
     this.xp += gained;
     if (!retry) this.pending = { advanceStep: !finishItem };
     return {
       ok,
+      gaveUp,
       gained,
       feat,
       record,
       retry,
       left,
+      hint: retry ? this.hint() : null,
       lostHeart,
       combo: this.combo,
       correct: retry ? null : answerText(q),
@@ -258,8 +284,10 @@ export class Session {
   summary() {
     const passed = this.state === 'finished';
     const stars = !passed ? 0 : this.mistakes === 0 ? 3 : this.mistakes <= 2 ? 2 : 1;
-    // «Работа над ошибками», где не решено ничего, очков не даёт: иначе дневную цель можно набрать наугад
-    const bonus = passed && !(this.kind === 'review' && !this.solved)
+    const half = this.earned * 2 >= this.total;
+    // Иначе дневную цель можно набрать наугад: урок даёт бонус, когда не угадыванием решена хотя бы половина задач,
+    // «Работа над ошибками» — когда так решена хоть одна. У разминки бонуса нет: урок ей не заменить
+    const bonus = passed && (this.kind === 'lesson' ? half : this.kind === 'review' ? this.earned : this.kind === 'boss')
       ? (this.kind === 'boss' ? XP.bossBonus : XP.lessonBonus) + (this.mistakes === 0 ? XP.perfectBonus : 0)
       : 0;
     return {
@@ -272,14 +300,16 @@ export class Session {
       xp: this.xp + bonus,
       bonus,
       mistakes: this.mistakes,
+      tasks: this.tasks,
       solved: this.solved,
+      earned: this.earned,
+      half,
       clean: this.clean,
       hints: this.hints,
       total: this.total,
       accuracy: this.total ? Math.round((100 * this.firstTryOk) / this.total) : 0,
       maxCombo: this.maxCombo,
       hardest: this.hardest?.q ?? null,
-      seconds: Math.round((Date.now() - this.startedAt) / 1000),
     };
   }
 }

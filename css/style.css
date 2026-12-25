@@ -383,6 +383,48 @@ p {
   transition: width 0.5s;
 }
 
+/* Сундучок за сегодня открыт: вместо приветствия — карточка «На сегодня всё сделано». */
+.hello.all-done {
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 14px 18px 18px;
+  border: 2px solid #ffd98a;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 12% 20%, #ffc94d 0 4px, transparent 5px),
+    radial-gradient(circle at 24% 48%, #b7a6ff 0 3px, transparent 4px),
+    radial-gradient(circle at 87% 16%, #b7a6ff 0 4px, transparent 5px),
+    radial-gradient(circle at 77% 44%, #ffc94d 0 3px, transparent 4px),
+    radial-gradient(circle at 93% 40%, #8fdcb8 0 3px, transparent 4px),
+    radial-gradient(circle at 7% 44%, #8fdcb8 0 3px, transparent 4px),
+    radial-gradient(circle at 50% 38%, #fffdf4 0 20%, #fff3d0 62%, #ffe9b3);
+  text-align: center;
+  outline: none;
+}
+.all-done .hello-mascot {
+  margin: 0 0 6px;
+  font-size: 128px;
+}
+.all-done h2 {
+  font-size: 25px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.all-done p {
+  max-width: 330px;
+  margin-top: 6px;
+  color: #6b4a12;
+  font-weight: 600;
+}
+/* Следующий урок на карте виден и открывается, но не зовёт. */
+.day-done .node-go {
+  display: none;
+}
+.day-done .node.current {
+  animation: none;
+}
+
 .review-card {
   width: 100%;
   display: flex;
@@ -422,6 +464,94 @@ p {
   background: var(--gold);
   color: #fff;
   font-size: 15px;
+}
+
+/* ---------- разминка вперемешку ---------- */
+
+.warmup-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 2px solid #a5ddd3;
+  border-radius: var(--r);
+  background: #e6f7f3;
+  box-shadow: 0 4px 0 #a5ddd3;
+  text-align: left;
+  cursor: pointer;
+}
+button.warmup-card:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+.warmup-card:focus-visible {
+  outline: 3px solid #a793ff;
+  outline-offset: 3px;
+}
+.warmup-pic {
+  flex: none;
+  width: 46px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--card);
+}
+.warmup-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.warmup-text small {
+  color: #28675c;
+  font-size: 14px;
+}
+.warmup-go {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #128a78;
+  color: #fff;
+  font-size: 15px;
+}
+/* Сундучок за сегодня открыт: разминка на месте, но не зовёт. */
+.day-done button.warmup-card {
+  border-color: var(--line);
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--line);
+}
+.day-done .warmup-go {
+  background: #e6f7f3;
+  color: #128a78;
+}
+/* Уже сделана: не кнопка. */
+.warmup-card.done {
+  padding: 10px 14px 10px 10px;
+  border-color: transparent;
+  background: var(--ok-l);
+  box-shadow: none;
+  color: #0c5f3d;
+  cursor: default;
+}
+.warmup-card.done small {
+  color: #0c5f3d;
+}
+.warmup-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ok-d);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 900;
 }
 
 /* ---------- поручения дня и сундучок ---------- */
@@ -6540,6 +6670,16 @@ button.sc-parity-row {
   border-bottom: 2px solid var(--line);
   transform: rotate(45deg);
 }
+/* Вопрос из условия — своей строкой: видно, что надо найти. .bubble есть и в сценах, там вопрос не выделяется. */
+.screen-lesson .ask {
+  display: block;
+  margin: 10px 0 4px;
+  color: var(--brand-d);
+  font-weight: 800;
+}
+.screen-lesson .ask.first {
+  margin-top: 0;
+}
 
 .options {
   display: grid;
@@ -6648,8 +6788,8 @@ button.sc-parity-row {
   font-weight: 800;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  /* Фокус прокручивает поле к краю экрана, а внизу — прилипшая панель с кнопками: поле встаёт над ней. */
-  scroll-margin-bottom: 130px;
+  /* Фокус прокручивает поле к краю экрана, а внизу — прилипшая панель с кнопками в два ряда: поле встаёт над ней. */
+  scroll-margin-bottom: 186px;
 }
 .num-input::placeholder {
   font-size: 20px;
@@ -6700,7 +6840,8 @@ button.sc-parity-row {
   min-width: 60px;
   font-size: 26px;
 }
-.written-note {
+.written-note,
+.hard-note {
   display: flex;
   gap: 8px;
   align-items: flex-start;
@@ -6712,6 +6853,10 @@ button.sc-parity-row {
   font-weight: 700;
   line-height: 1.4;
 }
+.hard-note {
+  background: var(--gold-l);
+  color: #7a4a00;
+}
 .shake {
   animation: shake 0.35s;
 }
@@ -6721,6 +6866,13 @@ button.sc-parity-row {
   gap: 8px;
   margin-top: 16px;
 }
+/* После ошибки в выборе подсказки стоят над вариантами */
+.hints.first:not(:empty) {
+  margin: 0 0 16px;
+}
+.hints.first:empty {
+  display: none;
+}
 .hint {
   padding: 10px 14px;
   border-radius: 14px;
@@ -6728,7 +6880,7 @@ button.sc-parity-row {
   border: 2px solid #ffe2a3;
   font-size: 16px;
   animation: rise 0.25s;
-  scroll-margin-bottom: 130px;
+  scroll-margin-bottom: 186px;
 }
 
 .lesson-foot {
@@ -6743,8 +6895,40 @@ button.sc-parity-row {
   border-top: 2px solid var(--line);
   background: var(--bg);
 }
+/* «Пока не знаю» — тихая кнопка во всю ширину над остальными: их место от неё не меняется. */
+.lesson-foot.two-rows {
+  display: grid;
+  grid-template-columns: auto auto;
+  row-gap: 8px;
+}
+.give-up {
+  grid-column: 1 / -1;
+  min-height: 44px;
+  padding-block: 8px;
+  background: var(--brand-l);
+  box-shadow: none;
+  color: var(--brand-d);
+  font-size: 16px;
+}
+/* На узком экране «Подсказка · 2» и «Проверить» помещаются рядом, каждая в одну строку. */
+@media (max-width: 389px) {
+  .lesson-foot {
+    column-gap: 8px;
+  }
+  .lesson-foot .btn {
+    padding-inline: 14px;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 339px) {
+  .lesson-foot .btn {
+    padding-inline: 8px;
+  }
+}
 .lesson-foot.ok,
-.lesson-foot.bad {
+.lesson-foot.bad,
+.lesson-foot.calm {
   flex-direction: column;
   align-items: stretch;
   border-top-color: transparent;
@@ -6755,6 +6939,9 @@ button.sc-parity-row {
 }
 .lesson-foot.bad {
   background: var(--bad-l);
+}
+.lesson-foot.calm {
+  background: var(--brand-l);
 }
 .fb-title {
   display: flex;
@@ -6768,6 +6955,11 @@ button.sc-parity-row {
 }
 .bad .fb-title {
   color: var(--bad-d);
+}
+.calm .fb-title,
+.calm .fb-answer,
+.calm .fb-note {
+  color: var(--brand-d);
 }
 .fb-xp {
   margin-left: auto;
@@ -6977,23 +7169,28 @@ button.sc-parity-row {
 }
 .tiles {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   width: 100%;
   max-width: 440px;
   margin-top: 6px;
 }
 .tile {
+  display: flex;
+  flex-direction: column;
   border-radius: 16px;
   padding: 3px;
   background: var(--t, var(--brand));
   color: #fff;
 }
 .tile span {
-  display: block;
+  flex: 1;
+  display: grid;
+  place-content: center;
   padding: 3px 0 4px;
   font-size: 12px;
   font-weight: 900;
+  line-height: 1.2;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -7013,8 +7210,17 @@ button.sc-parity-row {
 .tile.acc {
   --t: var(--ok);
 }
-.tile.time {
+.tile.count {
   --t: var(--brand);
+}
+@media (max-width: 379px) {
+  .tiles {
+    gap: 6px;
+  }
+  .tile span {
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
 }
 .perks {
   display: grid;

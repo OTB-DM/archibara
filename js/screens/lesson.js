@@ -1,22 +1,29 @@
 // Экран урока: вопрос, ответ, мгновенная обратная связь.
 
 import { parseNumber, parseNumbers } from '../session.js';
-import { recordAnswer, countFixed, finishLesson } from '../store.js';
-import { ensureQuests } from '../flow.js';
+import { recordAnswer, countFixed } from '../store.js';
+import { ensureQuests, endSession } from '../flow.js';
 import { go } from '../nav.js';
 import { confirmSheet, sheetOpen, drops, mascotMood, preloadMoods, focusAnswer, typingAnswer, MASCOT_JOY } from '../ui.js';
 import { sfx, toast, confetti } from '../fx.js';
-import { pickPraise } from '../praise.js';
-import { shuffle, esc, plural } from '../util.js';
+import { pickPraise, GIVE_UP, WARMUP_TEXTS, comeBack } from '../praise.js';
+import { shuffle, esc, plural, splitAsk } from '../util.js';
 
 const PRAISE = ['Верно!', 'Эврика!', 'Отлично!', 'Точно!', 'Так держать!', 'Блестяще!', 'В яблочко!'];
-const COMFORT = ['Не совсем…', 'Почти!', 'Давай разберёмся'];
+const COMFORT = ['Не совсем…', 'Давай разберёмся'];
 // Сколько большую похвалу нельзя закрыть: иначе ребёнок закроет её не читая. Укоротить может только тест.
 const { cheer: CHEER } = { cheer: 1500, ...globalThis.__archibaraTimers };
 const COMBO_MARKS = [5, 10, 15, 20];
 const spilledText = left =>
   left ? `Капля пролилась. ${plural(left, 'Осталась', 'Осталось', 'Осталось')} ${left} ${plural(left, 'капля', 'капли', 'капель')}.` : 'Пролилась последняя капля.';
 const anyOf = arr => arr[Math.floor(Math.random() * arr.length)];
+/** Условие, где вопрос стоит своей строкой. Текст тот же: вопрос только обёрнут. */
+function questionHtml(html) {
+  const parts = splitAsk(html);
+  if (!parts) return html;
+  const [before, ask, after] = parts;
+  return `${before}<span class="ask ${before.trim() ? '' : 'first'}">${ask}</span>${after}`;
+}
 
 export function lessonScreen(root, { session }) {
   let ui = freshUi();
@@ -36,7 +43,7 @@ export function lessonScreen(root, { session }) {
       selected: null,
       input: '',
       hints: [],
-      fb: null, // результат проверки; пока его нет — ждём ответа
+      fb: null, // результат проверки или «Пока не знаю»; пока его нет — ждём ответа
       left: 0, // сколько попыток осталось после ошибки; 0 — ошибок на этом вопросе не было
     };
   }
@@ -53,7 +60,7 @@ export function lessonScreen(root, { session }) {
     }
     return `
       <header class="lesson-top">
-        <button class="icon-btn" data-act="quit" data-back aria-label="${session.kind === 'review' ? 'Закончить' : 'Выйти из урока'}">✕</button>
+        <button class="icon-btn" data-act="quit" data-back aria-label="${{ review: 'Закончить', warmup: 'Выйти из разминки' }[session.kind] ?? 'Выйти из урока'}">✕</button>
         <div class="bar"><div class="bar-fill" style="width:${Math.round(session.progress * 100)}%"></div></div>
         ${side}
       </header>`;
@@ -71,7 +78,7 @@ export function lessonScreen(root, { session }) {
         })
         .join('')}</div>`;
     }
-    const mark = locked ? (ui.fb.ok ? 'right' : 'wrong') : ui.left && session.wasTried(ui.input) ? 'wrong' : '';
+    const mark = locked ? (ui.fb.ok ? 'right' : ui.fb.gaveUp ? '' : 'wrong') : ui.left && session.wasTried(ui.input) ? 'wrong' : '';
     const many = q.type === 'numbers';
     const field = `<input class="num-input ${mark}" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false"
               placeholder="${q.clock ? 'Часы : минуты' : many ? 'Числа через пробел' : 'Твой ответ'}" value="${esc(ui.input)}" ${locked ? 'disabled' : ''} />`;
@@ -85,29 +92,38 @@ export function lessonScreen(root, { session }) {
     if (!fb) {
       const total = q.hints?.length ?? 0;
       const left = session.hintsLeft;
+      // «Пока не знаю» — отдельной строкой над кнопками: второй тап по ним или по «Дальше» на неё не попадёт
+      const mayGiveUp = session.canGiveUp;
       return `
-        <footer class="lesson-foot">
+        <footer class="lesson-foot ${mayGiveUp ? 'two-rows' : ''}">
+          ${mayGiveUp ? `<button class="btn give-up" data-act="giveup">${GIVE_UP.button}</button>` : ''}
           ${total ? `<button class="btn ghost" data-act="hint" ${left ? '' : 'disabled'}>💡 Подсказка${left > 1 ? ` · ${left}` : ''}</button>` : '<span></span>'}
           <button class="btn" data-act="check" ${hasAnswer() ? '' : 'disabled'}>Проверить</button>
         </footer>`;
     }
+    const look = fb.ok ? 'ok' : fb.gaveUp ? 'calm' : 'bad';
     return `
-      <footer class="lesson-foot ${fb.ok ? 'ok' : 'bad'}">
+      <footer class="lesson-foot ${look}">
         <div class="fb">
-          <div class="fb-title">${fb.ok ? '✓' : '✗'} ${fb.title}${fb.gained ? `<span class="fb-xp">+${fb.gained} XP</span>` : ''}</div>
+          <div class="fb-title">${{ ok: '✓', bad: '✗', calm: '🔎' }[look]} ${fb.title}${fb.gained ? `<span class="fb-xp">+${fb.gained} XP</span>` : ''}</div>
           ${fb.ok ? '' : `<div class="fb-answer">Правильный ответ: <b>${fb.correct}</b></div>`}
           ${fb.solution ? `<div class="fb-text">${fb.solution}</div>` : ''}
           ${fb.outro ? `<div class="fb-text fb-outro">🎓 ${fb.outro}</div>` : ''}
           ${fb.lostHeart ? `<div class="fb-note">${spilledText(session.hearts)}</div>` : ''}
-          ${!fb.ok && !fb.lostHeart ? '<div class="fb-note">Задача придёт ещё раз в «Работе над ошибками».</div>' : ''}
+          ${!fb.ok && !fb.lostHeart ? `<div class="fb-note">${comeBack(1)}</div>` : ''}
         </div>
-        <button class="btn ${fb.ok ? 'ok' : 'bad'}" data-act="next">Дальше</button>
+        <button class="btn ${look}" data-act="next">Дальше</button>
       </footer>`;
   }
 
   function render() {
     const q = session.view;
+    const { task } = session.item;
     const typing = typingAnswer();
+    // После ошибки в выборе подсказки стоят над вариантами: под длинным списком их было бы не видно. Поле ответа короткое,
+    // а с открытой клавиатурой оно должно остаться на экране — там подсказка всегда под ним.
+    const hintsFirst = q.type === 'choice' && ui.left > 0;
+    const hints = `<div class="hints ${hintsFirst ? 'first' : ''}">${ui.hints.map(h => `<div class="hint">💡 ${h}</div>`).join('')}</div>`;
     root.innerHTML = `
       ${topHtml()}
       <main class="lesson-body">
@@ -119,12 +135,17 @@ export function lessonScreen(root, { session }) {
         }
         <div class="question">
           <div class="mascot">${mascotMood(ui.fb ? (ui.fb.ok ? 'joy' : 'care') : ui.left ? 'care' : 'think')}</div>
-          <div class="bubble">${q.q}</div>
+          <div class="bubble">${questionHtml(q.q)}</div>
         </div>
-        ${session.item.task.written ? '<p class="written-note"><span aria-hidden="true">✍️</span><span>Реши письменно, с обоснованием: сначала на листе, потом впиши ответ.</span></p>' : ''}
+        ${
+          task.written
+            ? '<p class="written-note"><span aria-hidden="true">✍️</span><span>Реши письменно, с обоснованием: сначала на листе, потом впиши ответ.</span></p>'
+            : task.level === 3
+              ? '<p class="hard-note"><span aria-hidden="true">⛰️</span><span>Не спеши, возьми листок</span></p>'
+              : ''
+        }
         ${ui.left && !ui.fb ? `<p class="retry-note" role="alert">Не сошлось. Проверь решение — ${plural(ui.left, 'осталась', 'остались', 'осталось')} ${ui.left} ${plural(ui.left, 'попытка', 'попытки', 'попыток')}.</p>` : ''}
-        ${answerHtml(q)}
-        <div class="hints">${ui.hints.map(h => `<div class="hint">💡 ${h}</div>`).join('')}</div>
+        ${hintsFirst ? hints + answerHtml(q) : answerHtml(q) + hints}
       </main>
       ${footHtml(q)}`;
     const input = root.querySelector('.num-input:not([disabled])');
@@ -136,7 +157,7 @@ export function lessonScreen(root, { session }) {
         input.setSelectionRange(replace ? 0 : input.value.length, input.value.length);
       }
       // mousedown отменяется, чтобы поле не теряло фокус: иначе на телефоне закроется клавиатура.
-      root.querySelectorAll('[data-act="space"], [data-act="check"], [data-act="hint"]').forEach(b => (b.onmousedown = e => e.preventDefault()));
+      root.querySelectorAll('[data-act="space"], [data-act="check"], [data-act="hint"], [data-act="giveup"]').forEach(b => (b.onmousedown = e => e.preventDefault()));
     }
   }
 
@@ -178,7 +199,20 @@ export function lessonScreen(root, { session }) {
       toast(problem);
       return;
     }
-    const r = session.answer(q.type === 'choice' ? ui.options[ui.selected] : ui.input);
+    take(session.answer(q.type === 'choice' ? ui.options[ui.selected] : ui.input));
+  }
+
+  /** «Пока не знаю»: сразу ответ и разбор. Набранное и выбранное, но не проверенное, ответом не считается. */
+  function giveUp() {
+    const r = session.giveUp();
+    if (!r) return;
+    ui.selected = null;
+    ui.input = r.correct;
+    take(r);
+  }
+
+  /** Записать результат и показать его: следующую попытку, разбор или похвалу. */
+  function take(r) {
     let gone = false;
     let mastered = '';
     if (r.record) {
@@ -187,7 +221,7 @@ export function lessonScreen(root, { session }) {
       gone = coins > 0; // монету даёт только задача, ушедшая из очереди насовсем
       if (coins) mastered = `Задача усвоена! +${coins} ${plural(coins, 'монета', 'монеты', 'монет')}`;
     }
-    if (session.kind === 'review' && r.feat) {
+    if (session.kind === 'review' && r.feat && !r.feat.guessed) {
       ensureQuests();
       const now = countFixed(session.item.key);
       moved.quests.push(...now.quests);
@@ -196,15 +230,17 @@ export function lessonScreen(root, { session }) {
     const praise = pickPraise({ kind: session.kind, feat: r.feat, gone, given: cheers });
     // на большой похвале это отметка: всплывашка легла бы на рисунок
     if (mastered && !praise?.slot) toast(mastered);
-    sfx(praise?.slot ? 'win' : r.ok ? 'ok' : 'bad');
+    sfx(praise?.slot ? 'win' : r.ok ? 'ok' : r.gaveUp ? 'tap' : 'bad');
     if (r.retry) {
       ui.left = r.left;
       ui.selected = null;
+      if (r.hint) ui.hints.push(r.hint);
       render();
-      root.querySelector('.retry-note').scrollIntoView({ block: 'nearest' });
+      root.querySelector('.hint:last-child')?.scrollIntoView({ block: 'nearest' });
+      root.querySelector('.retry-note').scrollIntoView({ block: 'nearest' }); // не помещается всё — важнее строка о попытках и поле под ней
       return;
     }
-    ui.fb = { ...r, title: praise?.title ?? anyOf(r.ok ? PRAISE : COMFORT) };
+    ui.fb = { ...r, title: praise?.title ?? (r.gaveUp ? GIVE_UP.title : anyOf(r.ok ? PRAISE : COMFORT)) };
     if (r.ok && !praise?.slot && COMBO_MARKS.includes(r.combo)) toast(`🔥 ${r.combo} подряд!`);
     render();
     root.querySelector('.lesson-foot').scrollIntoView({ block: 'end', behavior: 'smooth' });
@@ -258,8 +294,7 @@ export function lessonScreen(root, { session }) {
 
   function finish() {
     const summary = session.summary();
-    ensureQuests();
-    const reward = finishLesson(summary);
+    const reward = endSession(summary);
     go('result', {
       summary,
       reward: {
@@ -282,9 +317,10 @@ export function lessonScreen(root, { session }) {
   function quit() {
     // Ответы «работы над ошибками» уже записаны, терять нечего — и спрашивать не о чем.
     if (session.kind === 'review') return session.leave() ? finish() : go('home');
+    const warmup = session.kind === 'warmup';
     confirmSheet({
-      title: 'Выйти из урока?',
-      text: 'Очки за этот урок не сохранятся.',
+      title: warmup ? WARMUP_TEXTS.quit : 'Выйти из урока?',
+      text: warmup ? WARMUP_TEXTS.quitText : 'Очки за этот урок не сохранятся.',
       yes: 'Выйти',
       no: 'Остаться',
       danger: true,
@@ -300,6 +336,7 @@ export function lessonScreen(root, { session }) {
     if (act === 'check') check();
     else if (act === 'next') next();
     else if (act === 'hint') hint();
+    else if (act === 'giveup') giveUp();
     else if (act === 'space') addSpace();
     else if (act === 'quit') quit();
   };
@@ -322,6 +359,7 @@ export function lessonScreen(root, { session }) {
     }
     if (sheetOpen() || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'Enter') {
+      if (e.target.closest?.('[data-act="giveup"]')) return; // Enter на самой кнопке её и нажимает
       e.preventDefault();
       if (ui.fb) next();
       else check();

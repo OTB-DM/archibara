@@ -25,14 +25,15 @@ const fresh = () => ({
   xp: 0,
   coins: 0,
   dailyGoal: 50,
-  days: {}, // '2026-12-06': { xp, lessons, paperXp?, review?, chest? } — paperXp: очки за отметки родителя, в дневную цель
-  // не входят; review: монеты за «работу над ошибками» в этот день уже получены; chest: сундучок за три поручения — 'ready'
-  // или 'open'. Запись дня заводит только занятие: по ней считают дни занятий
+  days: {}, // '2026-12-06': { xp, lessons, paperXp?, review?, goal?, chest?, warmup? } — paperXp: очки за отметки родителя, в дневную цель
+  // не входят; review: монеты за «работу над ошибками» в этот день уже получены; goal: за дневную цель — тоже; chest: сундучок за три поручения — 'ready'
+  // или 'open'; warmup: разминка в этот день уже была. Запись дня заводит только занятие: по ней считают дни занятий
   streak: { count: 0, best: 0, last: null },
-  lessons: {}, // lessonId: { stars, runs, part? } — part: за испытание, пройденное впервые, получена деталь мастерской
+  lessons: {}, // lessonId: { stars, runs, part?, owed? } — part: за испытание, пройденное впервые, получена деталь мастерской;
+  // owed: монеты за урок ещё не получены, решено было меньше половины. Нет отметки — получены
   tasks: {}, // taskId: { seen, ok } — чтобы в уроках сначала давать нерешённое
-  topics: {}, // topicId: { n, ok } — точность по темам
-  review: {}, // key: { box, due, topic } — очередь «работы над ошибками»
+  topics: {}, // topicId: { n, ok, last? } — точность по темам; last — день последнего ответа (в старых файлах его нет)
+  review: {}, // key: { box, due, topic, at? } — очередь «работы над ошибками»; at — когда ошиблись, мс: сутки после этого задача отдыхает
   achievements: {}, // id: дата получения
   purchases: [],
   seenTheory: {},
@@ -54,11 +55,25 @@ const fresh = () => ({
   // Мастерская: from — сколько уроков было пройдено, когда она появилась; on — поставленные детали; base — детали,
   // полученные по прежнему правилу. Остальное считается (js/workshop.js).
   workshop: { from: 0, on: [], base: 0 },
-  // Поручения дня (js/quests.js): date — чей набор, ids — три поручения, n — сколько в каждом сделано. Последний ключ — см. выше.
+  // Поручения дня (js/quests.js): date — чей набор, ids — три поручения, n — сколько в каждом сделано.
   quests: { date: '', ids: [], n: {} },
+  // Разминка вперемешку (pickWarmup в content/index.js), по темам: keys — какие задачи были в ней в последний раз, last — в какой
+  // день. Последний ключ — см. выше.
+  warmup: { keys: {}, last: {} },
 });
 
 const NESTED = ['streak', 'settings', 'stats', 'paper', 'journal'];
+
+/** Привести запись о разминке из файла к рабочему виду: негодное пропадает, исключений нет. */
+function readWarmup(saved) {
+  const was = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+  const good = (list, fits) => Object.fromEntries(Object.entries(list && typeof list === 'object' ? list : {}).filter(([, x]) => fits(x)));
+  return {
+    ...was,
+    keys: good(was.keys, x => Array.isArray(x) && x.every(key => typeof key === 'string')),
+    last: good(was.last, x => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x)),
+  };
+}
 
 function merge(base, saved) {
   const out = { ...base, ...saved };
@@ -67,6 +82,7 @@ function merge(base, saved) {
   out.purchases = Array.isArray(out.purchases) ? out.purchases.filter(p => p && typeof p === 'object' && !Array.isArray(p)) : [];
   out.workshop = readWorkshop(saved.workshop, Object.keys(out.lessons ?? {}).length);
   out.quests = readQuests(saved.quests);
+  out.warmup = readWarmup(saved.warmup);
   return out;
 }
 
@@ -189,6 +205,12 @@ export function settleQuest(id) {
   save();
 }
 
+/** Дать вместо поручения другое: сегодня его уже не выполнить (решает js/flow.js). */
+export function swapQuest(id, other) {
+  state.quests.ids = state.quests.ids.map(x => (x === id ? other : x));
+  save();
+}
+
 /** Самый ранний сундучок, который можно открыть: вчерашний не пропадает. */
 const readyChest = () => Object.keys(state.days).sort().find(d => state.days[d]?.chest === 'ready');
 
@@ -213,9 +235,17 @@ export function openChest() {
   return { part, coins };
 }
 
+const REST = 24 * 60 * 60 * 1000;
+/** Ошибки, которые можно исправлять сейчас: срок наступил, и после ошибки прошли сутки. Без at (старый файл) и с негодным at решает срок.
+ *  Время ошибки далеко в будущем — часы переводили назад: срок тоже оттуда, и ждать его нельзя. */
 export function dueReview() {
   const t = todayStr();
-  return Object.keys(state.review).filter(k => state.review[k].due <= t);
+  const now = Date.now();
+  return Object.keys(state.review).filter(k => {
+    const { due, at } = state.review[k];
+    if (at - now >= REST) return true;
+    return due <= t && !(Math.abs(now - at) < REST);
+  });
 }
 
 export function lastDays(n = 7) {
@@ -281,6 +311,7 @@ export function recordAnswer({ key, topic, ok, review = false }) {
     const t = (s.topics[topic] ??= { n: 0, ok: 0 });
     t.n++;
     if (ok) t.ok++;
+    t.last = today;
   }
   if (!key.startsWith('gen:')) {
     const r = (s.tasks[key] ??= { seen: 0, ok: 0 });
@@ -289,7 +320,7 @@ export function recordAnswer({ key, topic, ok, review = false }) {
   }
   const item = s.review[key];
   if (!ok) {
-    s.review[key] = { box: 0, due: today, topic };
+    s.review[key] = { box: 0, due: today, topic, at: Date.now() };
   } else if (item && review) {
     s.stats.fixed++;
     if (item.box >= REVIEW_STEPS.length) {
@@ -299,6 +330,7 @@ export function recordAnswer({ key, topic, ok, review = false }) {
     } else {
       item.due = addDays(today, REVIEW_STEPS[item.box]);
       item.box++;
+      delete item.at;
     }
   }
   save();
@@ -307,7 +339,7 @@ export function recordAnswer({ key, topic, ok, review = false }) {
 
 // Монеты — только за новое: каждая награда за урок и испытание приходит один раз, иначе их собирают повторами.
 // chest — в сундучке за три поручения, когда деталей мастерской в нём больше нет.
-export const COINS = { lesson: 5, threeStars: 3, boss: 20, bossStars: 10, review: 3, mastered: 1, dailyGoal: 10, achievement: 10, chest: 5 };
+export const COINS = { lesson: 5, threeStars: 3, boss: 20, bossStars: 10, review: 3, warmup: 3, mastered: 1, dailyGoal: 10, achievement: 10, chest: 5 };
 /** Каждая подсказка в испытании уменьшает награду bossStars на столько монет, но не ниже нуля. */
 export const HINT_COST = 2;
 
@@ -315,11 +347,12 @@ export const HINT_COST = 2;
 // не проходит npm run check. Число берётся только из c, в подписях цифр нет: подсказка не разойдётся
 // с начислением в finishLesson.
 export const COIN_HINT = {
-  lesson: c => ({ label: 'Урок', coins: c.lesson, note: 'за первое прохождение; повторы — без монет' }),
+  lesson: c => ({ label: 'Урок', coins: c.lesson, note: 'за первое прохождение, где решена хотя бы половина задач; повторы — без монет' }),
   threeStars: c => ({ label: 'Три звезды', coins: c.threeStars, note: 'ещё — когда урок впервые пройден без ошибок' }),
   boss: c => ({ label: 'Испытание раздела', coins: c.boss, note: 'за первое прохождение' }),
   bossStars: c => ({ label: 'Испытание: все капли целы', coins: c.bossStars, note: 'ещё — когда так вышло впервые; каждая подсказка уменьшает эту награду' }),
-  review: c => ({ label: 'Работа над ошибками', coins: c.review, note: 'раз в день, если решена хоть одна задача' }),
+  review: c => ({ label: 'Работа над ошибками', coins: c.review, note: 'раз в день, если решена хоть одна задача; выбор со второй попытки не в счёт' }),
+  warmup: c => ({ label: 'Разминка', coins: c.warmup, note: 'раз в день, если решена хотя бы половина задач' }),
   mastered: c => ({ label: 'Задача усвоена', coins: c.mastered, note: 'решена в повторениях трижды и ушла из них' }),
   dailyGoal: c => ({ label: 'Дневная цель', coins: c.dailyGoal, note: 'раз в день, когда набраны очки цели' }),
   achievement: c => ({ label: 'Достижение', coins: c.achievement, note: 'за каждое новое' }),
@@ -329,22 +362,38 @@ export const COIN_HINT = {
 /** Обычный день занятий: дневная цель и два новых урока. Подсказка считает цену награды в таких днях. */
 export const typicalDay = (c = COINS) => c.dailyGoal + 2 * c.lesson;
 
+/** Отметки о дневной цели в этом дне ещё нет: его могла начать прежняя сборка, а она за набранную цель уже заплатила. */
+function markGoal() {
+  const day = state.days[todayStr()];
+  if (day) day.goal ??= todayXp() >= state.dailyGoal;
+}
+
+/** Сменить дневную цель. После выплаты новая цель в тот же день монет уже не даст; не было её — заплатит ближайший итог. */
+export function setDailyGoal(n) {
+  markGoal(); // по прежней цели: по новой не узнать, платили ли за неё
+  state.dailyGoal = n;
+  save();
+}
+
 /** Подвести итог занятия: очки, монеты, серия, достижения, поручения, деталь за испытание.
  *  Повтор того, что уже пройдено на три звезды (`practice`), — тренировка: очки идут в общий счёт,
- *  но дневную цель не двигают; монет за него нет. */
-export function finishLesson(sum) {
+ *  но дневную цель не двигают; монет за него нет. Нового на карте не осталось (nothingNew, знает js/flow.js) — двигают и повторы.
+ *  Разминка — одна в день: вторая (`again` — начата до полуночи или в другой вкладке) не даёт ни монет, ни очков в цель. */
+export function finishLesson(sum, { nothingNew = false } = {}) {
   const today = todayStr();
-  const goalBefore = todayXp() >= state.dailyGoal;
+  markGoal();
   const streakBefore = currentStreak();
   const partsBefore = partsGot();
   let coins = 0;
   let dropsBonus = null; // монеты за все целые капли; null — награды не было
-  const before = sum.kind === 'lesson' || sum.kind === 'boss' ? state.lessons[sum.lessonId] : undefined;
+  const onMap = sum.kind === 'lesson' || sum.kind === 'boss'; // остальные занятия записи об уроке не заводят
+  const before = onMap ? state.lessons[sum.lessonId] : undefined;
   const practice = before?.stars === 3;
+  const again = sum.kind === 'warmup' && !!state.days[today]?.warmup;
 
   state.xp += sum.xp;
   const day = (state.days[today] ??= { xp: 0, lessons: 0 });
-  if (!practice) day.xp += sum.xp;
+  if (!again && (!practice || nothingNew)) day.xp += sum.xp;
 
   // Серия считается за любое занятие с итогом, даже за проваленное испытание и досрочный выход из «работы над ошибками»:
   // важно, что ребёнок сегодня занимался.
@@ -355,18 +404,33 @@ export function finishLesson(sum) {
   }
 
   // «Работу над ошибками» можно закончить раньше (sum.left): награда та же — за решённое
-  if (sum.kind === 'review' && (sum.passed || sum.left) && sum.solved && !day.review) {
+  if (sum.kind === 'review' && (sum.passed || sum.left) && sum.earned && !day.review) {
     coins += COINS.review;
     day.review = true;
   }
+  if (sum.kind === 'warmup') {
+    if (!again && sum.half) coins += COINS.warmup;
+    day.warmup = true;
+    const { keys, last } = state.warmup;
+    for (const topic of new Set(sum.tasks.map(t => t.topic))) {
+      keys[topic] = sum.tasks.filter(t => t.topic === topic).map(t => t.key);
+      last[topic] = today;
+    }
+  }
   if (sum.passed) {
     day.lessons++;
-    if (sum.kind !== 'review') {
+    if (onMap) {
       const rec = (state.lessons[sum.lessonId] ??= { stars: 0, runs: 0 });
       rec.runs++;
       rec.stars = Math.max(rec.stars, sum.stars);
       const boss = sum.kind === 'boss';
-      if (rec.runs === 1) coins += boss ? COINS.boss : COINS.lesson;
+      if (boss) coins += rec.runs === 1 ? COINS.boss : 0;
+      else if (!sum.half) {
+        if (rec.runs === 1) rec.owed = true; // монеты не пропадают: придут, когда решена половина
+      } else if (rec.runs === 1 || rec.owed === true) {
+        coins += COINS.lesson;
+        delete rec.owed;
+      }
       if (rec.runs === 1 && boss && !allParts()) rec.part = true;
       if (sum.stars === 3 && !practice) {
         // три звезды в испытании — ни одной ошибки, то есть все капли целы
@@ -379,8 +443,11 @@ export function finishLesson(sum) {
   }
   state.stats.bestCombo = Math.max(state.stats.bestCombo, sum.maxCombo);
 
-  const goalReached = !goalBefore && todayXp() >= state.dailyGoal;
-  if (goalReached) coins += COINS.dailyGoal;
+  const goalReached = !day.goal && todayXp() >= state.dailyGoal;
+  if (goalReached) {
+    day.goal = true;
+    coins += COINS.dailyGoal;
+  }
   const newAchievements = checkAchievements();
   coins += newAchievements.length * COINS.achievement;
   state.coins += coins;
@@ -390,7 +457,8 @@ export function finishLesson(sum) {
 
   const streak = currentStreak();
   const part = partsGot() > partsBefore ? PARTS[partsBefore] : null; // за испытание, пройденное впервые
-  return { coins, dropsBonus, part, ...moved, practice, goalReached, newAchievements, streak, streakGrew: streak > streakBefore };
+  const owed = sum.kind === 'lesson' && state.lessons[sum.lessonId]?.owed === true ? COINS.lesson : 0; // монеты, которые ждут повтора
+  return { coins, owed, dropsBonus, part, ...moved, practice, again, nothingNew, goalReached, newAchievements, streak, streakGrew: streak > streakBefore };
 }
 
 // ---------- письменные задачи ----------

@@ -1,6 +1,6 @@
 // Профиль: статистика, достижения, настройки и раздел для родителей.
 
-import { state, save, level, currentStreak, lastDays, isDone, shownAchievements, resetAll, exportData, hasPin } from '../store.js';
+import { state, save, setDailyGoal, level, currentStreak, lastDays, isDone, shownAchievements, resetAll, exportData, hasPin } from '../store.js';
 import { currentTrack } from '../flow.js';
 import { go } from '../nav.js';
 import { topbar, tabbar, openSheet, confirmSheet, PROGRESS_FILE_INPUT, bindProgressFile } from '../ui.js';
@@ -134,8 +134,7 @@ export function profileScreen(root) {
   root.onclick = e => {
     const goal = e.target.closest('[data-goal]');
     if (goal) {
-      state.dailyGoal = Number(goal.dataset.goal);
-      save();
+      setDailyGoal(Number(goal.dataset.goal));
       return go('profile');
     }
     const act = e.target.closest('[data-act]')?.dataset.act;

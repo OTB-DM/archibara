@@ -212,3 +212,73 @@ export function pickTasks(lesson, taskStats = {}, rnd = Math.random) {
   // От простого к сложному, внутри одного уровня — в случайном порядке.
   return shuffle(items, rnd).sort((a, b) => a.task.level - b.task.level);
 }
+
+/** Разминка вперемешку: сколько в ней задач и из скольких разделов — не меньше. */
+export const WARMUP = { size: 5, topics: 3 };
+
+/** Из чего её собрать: тема → генераторы, которые подходят пройденным урокам, а где их нет — готовые задачи.
+ *  Тема входит, когда пройден хотя бы один её обычный урок. Задач «по шагам» и письменных в разминке нет, поэтому урок «Как на
+ *  олимпиаде», пройденный раньше остальных, темы не даёт: одна готовая задача пришла бы дважды. */
+export function warmupPools(passed) {
+  const pools = new Map();
+  for (const topic of new Set(passed.filter(l => !l.boss).map(l => l.topic))) {
+    const mine = passed.filter(l => l.topic === topic);
+    const fits = x => !notForBoss(x) && mine.some(l => fitsLesson(l, x));
+    const gens = topics[topic].generators.filter(fits);
+    const pool = gens.length ? gens : topics[topic].tasks.filter(fits);
+    if (gens.length || pool.length > 1) pools.set(topic, pool);
+  }
+  return pools;
+}
+
+const idOf = key => (key.startsWith('gen:') ? key.split(':')[1] : key);
+
+/**
+ * Подобрать задачи для разминки; пройдено меньше трёх разделов — null.
+ * Три раздела — те, что дольше всех в ней не были: поэтому за две недели приходит каждый. Ещё два — где больше ошибок или
+ * давно ничего не решали, по возможности не из прошлой разминки. Разделов три или четыре — идут по кругу.
+ * @param {object[]} passed  пройденные уроки линии
+ * @param {object} known     состояние (js/store.js): topics, tasks, warmup
+ * @param {string} today
+ */
+export function pickWarmup(passed, { topics: stats, tasks, warmup }, today, rnd = Math.random) {
+  const pools = warmupPools(passed);
+  if (pools.size < WARMUP.topics) return null;
+
+  const past = date => (typeof date === 'string' && date <= today ? date : ''); // дата впереди — часы переводили: не в счёт
+  const shown = topic => past(warmup.last[topic]);
+  const need = topic => {
+    const { n = 0, ok = 0, last } = stats[topic] ?? {};
+    const days = past(last) ? Math.min(14, (Date.parse(today) - Date.parse(last)) / 864e5) : 14;
+    return 1 - (ok + 1) / (n + 2) + days / 28;
+  };
+  const queue = shuffle([...pools.keys()], rnd).sort((a, b) => shown(a).localeCompare(shown(b)) || need(b) - need(a));
+  const latest = shown(queue.at(-1));
+  const again = topic => (shown(topic) === latest ? 1 : 0);
+  const others = queue.splice(WARMUP.topics).sort((a, b) => again(a) - again(b) || need(b) - need(a));
+  const names = shuffle([...queue, ...others.slice(0, WARMUP.size - WARMUP.topics)], rnd);
+
+  const items = [];
+  for (let i = 0; i < WARMUP.size; i++) {
+    const topic = names[i % names.length];
+    // задача 3-го уровня — не больше одной и последней
+    const easy = pools.get(topic).filter(x => x.level < 3);
+    const pool = i === WARMUP.size - 1 || !easy.length ? pools.get(topic) : easy;
+    // сначала то, чего в этом разделе не было ни сейчас, ни в прошлый раз; из готовых — ещё и то, что решали реже
+    const old = warmup.keys[topic] ?? [];
+    const rank = x => (items.some(it => idOf(it.key) === x.id) ? 2 : 0) + (old.some(key => idOf(key) === x.id) ? 1 : 0);
+    const seen = x => tasks[x.id]?.seen ?? 0;
+    const [best] = shuffle(pool, rnd).sort((a, b) => rank(a) - rank(b) || seen(a) - seen(b));
+    let item = resolve(best.id);
+    if (best.make) {
+      const same = new Set([...old.map(key => resolve(key)?.task.q), ...items.map(it => it.task.q)]);
+      let tries = 0;
+      do item = makeGenerated(best.id, Math.floor(rnd() * 2 ** 31));
+      while (same.has(item.task.q) && ++tries < 60);
+    }
+    items.push(item);
+  }
+  // От простого к сложному, если соседние задачи при этом остаются из разных разделов.
+  const byLevel = [...items].sort((a, b) => a.task.level - b.task.level);
+  return byLevel.some((it, i) => it.topic === byLevel[i - 1]?.topic) ? items : byLevel;
+}
